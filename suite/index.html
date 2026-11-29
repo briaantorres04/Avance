@@ -46,13 +46,14 @@ td{font-family:Consolas,monospace}
 </style></head><body>
 <header><div class="hd" style="flex:1"><a id="bk" class="bk" href="#" style="display:none">← Suite</a><h1 id="tt">Suite de supervisión</h1></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div id="us"></div><button id="th">Cambiar tema</button></div></header>
 <main><div id="home"></div><div id="v"></div></main>
-<script src="../xlsx.full.min.js"></script><script src="core.js"></script><script src="cambios.js"></script><script src="montaje.js"></script><script src="soportes.js"></script><script src="soldadura.js"></script><script src="paquetes.js"></script><script src="consulta.js"></script><script src="acceso.js"></script>
+<script src="../xlsx.full.min.js"></script><script src="core.js"></script><script src="cambios.js"></script><script src="montaje.js"></script><script src="soportes.js"></script><script src="soldadura.js"></script><script src="paquetes.js"></script><script src="consulta.js"></script><script src="calidad.js"></script><script src="acceso.js"></script>
 <script>
 const $=i=>document.getElementById(i),E=Suite.esc,Mo=m=>Suite.mods.find(x=>x.id===m);
 try{document.documentElement.dataset.theme=localStorage.getItem('evalAlin1_theme')||'dark'}catch(e){}
 $('th').onclick=()=>{const t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('evalAlin1_theme',t)}catch(e){}};
 const fch=t=>((String(t||'').match(/(\d{4}-\d{2}-\d{2})/)||[])[1])||'',ob=o=>o&&Object.keys(o).length?Object.values(o):[];
 /* Titulares: cada cifra sale de los datos ya cargados en cada módulo; si falta el dato se muestra "sin datos" */
+const alin0=()=>{try{return JSON.parse(localStorage.getItem('evalAlin1'))||{}}catch(e){return{}}};
 function datos(){const S=Suite,r={};
  try{let T={};try{T=JSON.parse(localStorage.getItem('evalAlin1'))||{}}catch(e){}const v=Object.values(T);
   r.alin={ok:v.length>0,rows:[['Por trabajar',v.filter(x=>x.res==='Trabajable'&&!x.est).length],['Evaluados',v.length]],info:fch(localStorage.getItem('evalAlin1i')),T}}catch(e){r.alin={ok:false,rows:[]}}
@@ -63,6 +64,7 @@ function datos(){const S=Suite,r={};
  let pq=[];try{if(S.paquetes.pk.length){S.paquetes.calc();pq=Object.values(S.paquetes.R)}}catch(e){}
  const pe=pq.filter(q=>!q.prob),c=e=>pe.filter(q=>q.e===e).length;
  r.pru={ok:pq.length>0,rows:[['Listos para entregar',c('Listo para entregar')],['Entregados, sin probar',c('Entregado, sin probar')],['Casi listas',c('Casi lista')]],f:fch(S.paquetes.info),ncp:pq.filter(q=>q.ncp>0).length};
+ try{const C=S.calidad,L=C.cola(),so=C.sobre();r.cal={ok:ob(S.soportes.d).length>0||ob(S.soldadura.d).length>0||L.length>0||Object.keys(alin0()).length>0,rows:[['Pendientes de liberar',L.length],['Sobreavance por verificar',so.length]]}}catch(e){r.cal={ok:false,rows:[]}}
  return r}
 function alertas(d){const S=Suite,C=S.cambios,o=[];if(!C.ev.length)return null;
  try{o.push(['Alineación a reevaluar',C.alertas(d.alin.T||{}).length,'../index.html'])}catch(e){}
@@ -79,12 +81,14 @@ function home(){const d=datos(),A=alertas(d),C=Suite.cambios;
  '<div class="tg">'+
  tile('../index.html','Alineación','Evaluación y programa de isométricos',d.alin.rows.map(r=>rw(r[0],r[1],'',d.alin.ok)).join(''),d.alin.info?'Avance al '+d.alin.info:'',d.alin.ok,'Abrir app')+
  tile('#construccion','Construcción','Montaje, soportes y soldadura: dónde hay oportunidad',rw('Montaje · isométricos en oportunidad',d.mon.n,d.mon.f,d.mon.ok)+rw('Soportes · listos para instalar',d.sop.n,d.sop.f,d.sop.ok)+rw('Soldadura · de sitio por soldar, ya montados',d.sol.n,d.sol.f,d.sol.ok),'',d.mon.ok||d.sop.ok||d.sol.ok,'Abrir')+
- tile('#pruebas','Pruebas hidrostáticas','Paquetes y qué les falta',d.pru.rows.map(r=>rw(r[0],r[1],'',d.pru.ok)).join(''),d.pru.f?'Datos al '+d.pru.f:'',d.pru.ok,'Abrir')+'</div>';
+ tile('#pruebas','Pruebas hidrostáticas','Paquetes y qué les falta',d.pru.rows.map(r=>rw(r[0],r[1],'',d.pru.ok)).join(''),d.pru.f?'Datos al '+d.pru.f:'',d.pru.ok,'Abrir')+
+ tile('#calidad','Calidad','Liberaciones pendientes y avance que no cuadra',d.cal.rows.map(r=>rw(r[0],r[1],'',d.cal.ok)).join(''),'',d.cal.ok,'Abrir')+'</div>';
  $('sf').onsubmit=e=>{e.preventDefault();const v=$('sq').value.trim();if(v)location.hash='#consulta/'+encodeURIComponent(Suite.cruce(v)||v.toUpperCase())}}
 function pantalla(r,p,el){
  if(r==='construccion'){const T=[['montaje','Montaje'],['soportes','Soportes'],['soldadura','Soldadura']],t=T.some(x=>x[0]===p)?p:'montaje';
   el.innerHTML='<div class="tabs">'+T.map(x=>'<a href="#construccion/'+x[0]+'" class="'+(x[0]===t?'on':'')+'">'+x[1]+'</a>').join('')+'</div><div id="cv"></div>';Mo(t).vista(el.querySelector('#cv'));return'Construcción'}
  if(r==='pruebas'){Mo('paquetes').vista(el);return'Pruebas hidrostáticas'}
+ if(r==='calidad'){Suite.calidad.t=['pend','paq','sob'].includes(p)?p:'pend';Mo('calidad').vista(el);return'Calidad'}
  if(r==='ncd'){Mo('cambios').vista(el);return'Cambios de ingeniería'}
  if(r==='usuarios'){Mo('usuarios').vista(el);return'Usuarios'}
  if(r==='bitacora'){Mo('bitacora').vista(el);return'Bitácora'}
