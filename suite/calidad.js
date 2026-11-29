@@ -1,4 +1,4 @@
-/* MÓDULO · CALIDAD: bandeja de liberaciones y alertas de sobreavance.
+/* MÓDULO · CALIDAD: bandeja de liberaciones 
    Flujo: Construcción concluye → Calidad libera. Se calcula con los datos que ya están cargados:
    · Alineación: Trabajado (construcción) sin Liberado (reporte de liberación, Calidad).
    · Soportes: Instalado sin Liberado (reporte de liberación, Calidad).
@@ -21,7 +21,7 @@ C.cola=()=>{const o=[];
  ob(S.soldadura&&S.soldadura.d).forEach(x=>{if(x.sv>0)o.push(['Soldadura (VT)',x.iso,x.sv+' juntas soldadas sin VT'+(x.rej?' · '+x.rej+' con rechazo':''),x.last||'',x.sv,'Reporte FR'])});
  PQ().forEach(q=>{const d=C.dossier(q);if(d.ok&&!C.rec[q.nk])o.push(['Paquete',q.id,C.req?'Dossier completo; falta recorrido de la línea':'Dossier completo; liberable sin recorrido','',q.n,'Pruebas hidrostáticas'])});
  return o};
-/* Alertas de sobreavance: reglas simples que cruzan lo reportado entre módulos */
+/* Avance por revisar: reglas simples que cruzan lo reportado entre módulos */
 C.sobre=()=>{const M=S.montaje&&S.montaje.d,W={},P=S.soportes&&S.soportes.d,T=alin(),o=[];
  ob(S.soldadura&&S.soldadura.d).forEach(x=>{W[S.cruce(x.iso)||x.iso]=x});
  if(M)Object.keys(M).forEach(k=>{const m=M[k],w=W[k],p=P&&P[k];
@@ -33,7 +33,7 @@ C.sobre=()=>{const M=S.montaje&&S.montaje.d,W={},P=S.soportes&&S.soportes.d,T=al
 const kpi=(l,v,c)=>S.kp(l,v,v?c:'ok');
 const rubros=['Alineación','Soportes','Soldadura (VT)','Paquete'];
 C.vista=el=>{
- const tabs=[['pend','Pendientes de liberar'],['paq','Dossier de paquetes'],['sob','Sobreavance']],puede=S.usr&&S.usr.puede('liberar');
+ const tabs=[['pend','Pendientes de liberar'],['paq','Dossier de paquetes']],puede=S.usr&&S.usr.puede('liberar');
  const L=C.cola(),S2=C.sobre(),Q=PQ(),f=x=>x?x:'—';
  let h='';
  if(C.t==='pend'){
@@ -49,16 +49,16 @@ C.vista=el=>{
   h='<div class="c"><b>Dossier de paquetes</b><div class="mu" style="margin:4px 0 8px">Un paquete está listo cuando montaje, soportes, soldadura, VT, rechazos y NCD posteriores están en verde. Hoy la liberación es con el recorrido de la línea con Calidad; si el dossier resulta suficiente, se puede desactivar el recorrido.</div>'+
    '<label class="mu"><input type="checkbox" data-a="req"'+(C.req?' checked':'')+(S.usr&&S.usr.puede('usuarios')?'':' disabled')+'> Requiere recorrido de la línea (solo administrador)</label></div>'+
    (Q.length?S.tabla('Paquetes',['Paquete','Sistema','#Isos','Montaje','Soportes','Soldadura','VT / rechazo','NCD','Estado','Recorrido'],rows,200,'✓ cumplido · ✗ n = pendientes'):'<div class="c mu">Carga la lista de paquetes en Pruebas hidrostáticas para ver el dossier.</div>')}
- else{
-  h='<div class="mu" style="margin:0 0 10px">Reglas que cruzan lo reportado entre módulos para encontrar avance que no cuadra. Son señales para verificar en campo, no errores confirmados.</div>'+
-   '<div class="kp">'+kpi('Avance sin montaje',S2.filter(x=>x[1][0]==='A'&&x[1][1]==='v').length,'er')+kpi('Montado sin avance posterior',S2.filter(x=>x[1][0]==='M').length,'wa')+kpi('Alineación sin montaje',S2.filter(x=>x[3]==='Alineación').length,'er')+'</div>'+
-   (S.montaje&&S.montaje.d?S.tabla('Isométricos por verificar',['Isométrico','Planta','Alerta','Detalle','Origen'],S2.map(x=>[lk(x[0]),x[4],x[1],x[2],x[3]]),200,S2.length?'':'Sin alertas con los datos cargados.'):'<div class="c wa">Carga el avance de Montaje para activar estas alertas.</div>')}
+
  el.innerHTML='<div class="tabs">'+tabs.map(t=>'<a href="#calidad/'+t[0]+'" class="'+(t[0]===C.t?'on':'')+'">'+t[1]+'</a>').join('')+'</div><div class="ui">'+h+'</div>';
  el.onclick=async e=>{const b=e.target.closest('button[data-a="rec"]');if(!b)return;const U=S.usr;
   if(!U.puede('liberar')){alert('Solo Calidad puede registrar el recorrido o liberar.');return}
   const q=Q.find(x=>x.nk===b.dataset.k);if(!q||!C.dossier(q).ok)return;const u=U.actual();
   C.rec[q.nk]={f:S.hoy(),u:u?u.nombre:''};await C.guardar();S.evento({mod:'calidad',tipo:'liberación',k:q.id,texto:(C.req?'Recorrido de la línea registrado':'Paquete liberado sin recorrido')+' · '+q.id});C.vista(el)};
  el.onchange=async e=>{if(e.target.dataset.a==='req'&&S.usr.puede('usuarios')){C.req=e.target.checked;await C.guardar();S.evento({mod:'calidad',tipo:'configuración',texto:'Recorrido de línea '+(C.req?'requerido':'no requerido')});C.vista(el)}else if(e.target.dataset.a==='req')e.target.checked=C.req}};
-C.vista0=C.vista;
-S.mods.push({id:'calidad',nom:'Calidad',desc:'Liberaciones pendientes y sobreavance',vista:C.vista,cargar:C.cargar,resumen:k=>{const a=C.cola().filter(x=>S.cruce(x[1])===k);return a.length?'Pendiente de Calidad: '+a.map(x=>x[0]+' ('+x[2]+')').join(' | '):''}});
+C.revisar=el=>{const S2=C.sobre(),kpi2=(l,v,c)=>S.kp(l,v,v?c:'ok');
+ el.innerHTML='<div class="ui"><div class="mu" style="margin:0 0 10px">Aviso para Construcción: avance reportado que no cuadra con lo que reportan otros módulos. Son señales para verificar en campo, no errores confirmados.</div>'+
+  '<div class="kp">'+kpi2('Avance sin montaje',S2.filter(x=>x[1]==='Avance sin montaje reportado').length,'er')+kpi2('Montado sin avance posterior',S2.filter(x=>x[1]==='Montado sin avance posterior').length,'wa')+kpi2('Alineación sin montaje',S2.filter(x=>x[1]==='Alineación sin montaje completo').length,'er')+'</div>'+
+  (S.montaje&&S.montaje.d?S.tabla('Isométricos con avance por revisar',['Isométrico','Planta','Alerta','Detalle','Origen'],S2.map(x=>[lk(x[0]),x[4],x[1],x[2],x[3]]),200,S2.length?'':'Sin avances por revisar con los datos cargados.'):'<div class="c wa">Carga el avance de Montaje para activar este aviso.</div>')+'</div>'};
+S.mods.push({id:'calidad',nom:'Calidad',desc:'Liberaciones pendientes de Calidad',vista:C.vista,cargar:C.cargar,resumen:k=>{const a=C.cola().filter(x=>S.cruce(x[1])===k);return a.length?'Pendiente de Calidad: '+a.map(x=>x[0]+' ('+x[2]+')').join(' | '):''}});
 })(typeof window!=='undefined'?window:globalThis);
