@@ -6,7 +6,7 @@ const EXC=['5S1','5S2','5LP','5DS2','5DS1','5ST','5DA1C','5DA2C','5DA3C'],isEx=c
  ORD=['Instalar ahora','Montado sin material','Montaje parcial','Sin montar','Sin dato de montaje'];
 P.set=(sp,info)=>{P.info=info||'';P.d={};for(const key of Object.keys(sp)){const k=S.cruce(key)||key,it=sp[key].filter(x=>!(x[10]&&isEx(x[0])));if(!it.length)continue;
  const ok=x=>x[2]==='Instalado'||x[2]==='Liberado',po=it.filter(x=>!ok(x)),pe=it.filter(x=>x[2]==='Pendiente');
- P.d[k]={k,iso:key,n:it.length,ok:it.length-po.length,por:po.length,pend:pe.length,mat:pe.filter(x=>x[7]).length,rech:it.filter(x=>x[2]==='Rechazado').length,ult:it.map(x=>S.fecha(x[11])).filter(Boolean).sort().pop()||'',pl:po.map(x=>x[0])}}};
+ P.d[k]={k,iso:key,n:it.length,ok:it.length-po.length,por:po.length,ins:it.filter(x=>x[2]==='Instalado').length,lib:it.filter(x=>x[2]==='Liberado').length,pend:pe.length,mat:pe.filter(x=>x[7]).length,rech:it.filter(x=>x[2]==='Rechazado').length,ult:it.map(x=>S.fecha(x[11])).filter(Boolean).sort().pop()||'',pl:po.map(x=>x[0])}}};
 P.cargar=async()=>{try{const v=await S.db('g','sp',null,'alinSop');if(v&&v.d)P.set(v.d,v.i);const c=await S.db('g','soportes_cfg');if(c&&c.as)P.as=c.as}catch(e){}return Object.keys(P.d).length};
 P.guardar=()=>S.db('s','soportes_cfg',{as:P.as}).catch(()=>{});
 const MD=()=>(S.montaje&&S.montaje.d)||null;
