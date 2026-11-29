@@ -44,9 +44,9 @@ td{font-family:Consolas,monospace}
 ::view-transition-group(root){animation-duration:.18s}
 @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 </style></head><body>
-<header><div class="hd" style="flex:1"><a id="bk" class="bk" href="#" style="display:none">← Suite</a><h1 id="tt">Suite de supervisión</h1></div><button id="th">Cambiar tema</button></header>
+<header><div class="hd" style="flex:1"><a id="bk" class="bk" href="#" style="display:none">← Suite</a><h1 id="tt">Suite de supervisión</h1></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div id="us"></div><button id="th">Cambiar tema</button></div></header>
 <main><div id="home"></div><div id="v"></div></main>
-<script src="../xlsx.full.min.js"></script><script src="core.js"></script><script src="cambios.js"></script><script src="montaje.js"></script><script src="soportes.js"></script><script src="soldadura.js"></script><script src="paquetes.js"></script><script src="consulta.js"></script>
+<script src="../xlsx.full.min.js"></script><script src="core.js"></script><script src="cambios.js"></script><script src="montaje.js"></script><script src="soportes.js"></script><script src="soldadura.js"></script><script src="paquetes.js"></script><script src="consulta.js"></script><script src="acceso.js"></script>
 <script>
 const $=i=>document.getElementById(i),E=Suite.esc,Mo=m=>Suite.mods.find(x=>x.id===m);
 try{document.documentElement.dataset.theme=localStorage.getItem('evalAlin1_theme')||'dark'}catch(e){}
@@ -86,6 +86,8 @@ function pantalla(r,p,el){
   el.innerHTML='<div class="tabs">'+T.map(x=>'<a href="#construccion/'+x[0]+'" class="'+(x[0]===t?'on':'')+'">'+x[1]+'</a>').join('')+'</div><div id="cv"></div>';Mo(t).vista(el.querySelector('#cv'));return'Construcción'}
  if(r==='pruebas'){Mo('paquetes').vista(el);return'Pruebas hidrostáticas'}
  if(r==='ncd'){Mo('cambios').vista(el);return'Cambios de ingeniería'}
+ if(r==='usuarios'){Mo('usuarios').vista(el);return'Usuarios'}
+ if(r==='bitacora'){Mo('bitacora').vista(el);return'Bitácora'}
  if(r==='consulta'){Mo('consulta').vista(el);const q=el.querySelector('#q');if(p){q.value=decodeURIComponent(p);q.oninput()}return'Consulta por isométrico'}
  return null}
 function render(){const h=(location.hash||'').slice(1).split('/'),el=$('v');el.innerHTML='';let t=null;
@@ -95,5 +97,8 @@ function render(){const h=(location.hash||'').slice(1).split('/'),el=$('v');el.i
  if(!t)home();window.scrollTo(0,0)}
 const nav=()=>document.startViewTransition?document.startViewTransition(render):render();
 addEventListener('hashchange',nav);
-Promise.all(Suite.mods.filter(m=>m.cargar).map(m=>m.cargar())).then(render);
+/* Los permisos por rol impiden cargar archivos base a quien no tiene ese permiso (solo si hay una sesión iniciada) */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#nb'),U=Suite.usr,u=U.actual();
+ if(b&&u&&!U.puede('cargar')){e.stopPropagation();e.preventDefault();alert('Tu rol ('+U.roles[u.rol]+') no puede cargar archivos base.')}},true);
+Suite.acceso.iniciar().then(()=>Promise.all(Suite.mods.filter(m=>m.cargar).map(m=>m.cargar()))).then(render);
 </script></body></html>
