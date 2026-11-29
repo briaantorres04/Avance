@@ -64,7 +64,7 @@ function datos(){const S=Suite,r={};
  let pq=[];try{if(S.paquetes.pk.length){S.paquetes.calc();pq=Object.values(S.paquetes.R)}}catch(e){}
  const pe=pq.filter(q=>!q.prob),c=e=>pe.filter(q=>q.e===e).length;
  r.pru={ok:pq.length>0,rows:[['Listos para entregar',c('Listo para entregar')],['Entregados, sin probar',c('Entregado, sin probar')],['Casi listas',c('Casi lista')]],f:fch(S.paquetes.info),ncp:pq.filter(q=>q.ncp>0).length};
- try{const C=S.calidad,L=C.cola(),so=C.sobre();r.cal={ok:ob(S.soportes.d).length>0||ob(S.soldadura.d).length>0||L.length>0||Object.keys(alin0()).length>0,rows:[['Pendientes de liberar',L.length],['Sobreavance por verificar',so.length]]}}catch(e){r.cal={ok:false,rows:[]}}
+ try{const C=S.calidad,L=C.cola(),so=C.sobre();r.cal={ok:ob(S.soportes.d).length>0||ob(S.soldadura.d).length>0||L.length>0||Object.keys(alin0()).length>0,rows:[['Pendientes de liberar',L.length]]};r.rev=so.length}catch(e){r.cal={ok:false,rows:[]};r.rev=0}
  return r}
 function alertas(d){const S=Suite,C=S.cambios,o=[];if(!C.ev.length)return null;
  try{o.push(['Alineación a reevaluar',C.alertas(d.alin.T||{}).length,'../index.html'])}catch(e){}
@@ -80,15 +80,15 @@ function home(){const d=datos(),A=alertas(d),C=Suite.cambios;
  $('home').innerHTML='<form class="sr" id="sf"><input id="sq" placeholder="Consultar isométrico · ej. AP-334065-01" autocomplete="off" enterkeyhint="search"><button class="p">Consultar</button></form>'+a+
  '<div class="tg">'+
  tile('../index.html','Alineación','Evaluación y programa de isométricos',d.alin.rows.map(r=>rw(r[0],r[1],'',d.alin.ok)).join(''),d.alin.info?'Avance al '+d.alin.info:'',d.alin.ok,'Abrir app')+
- tile('#construccion','Construcción','Montaje, soportes y soldadura: dónde hay oportunidad',rw('Montaje · isométricos en oportunidad',d.mon.n,d.mon.f,d.mon.ok)+rw('Soportes · listos para instalar',d.sop.n,d.sop.f,d.sop.ok)+rw('Soldadura · de sitio por soldar, ya montados',d.sol.n,d.sol.f,d.sol.ok),'',d.mon.ok||d.sop.ok||d.sol.ok,'Abrir')+
+ tile('#construccion','Construcción','Montaje, soportes y soldadura: dónde hay oportunidad',rw('Montaje · isométricos en oportunidad',d.mon.n,d.mon.f,d.mon.ok)+rw('Soportes · listos para instalar',d.sop.n,d.sop.f,d.sop.ok)+rw('Soldadura · de sitio por soldar, ya montados',d.sol.n,d.sol.f,d.sol.ok)+rw('Avance por revisar',d.rev||0,'',d.mon.ok),'',d.mon.ok||d.sop.ok||d.sol.ok,'Abrir')+
  tile('#pruebas','Pruebas hidrostáticas','Paquetes y qué les falta',d.pru.rows.map(r=>rw(r[0],r[1],'',d.pru.ok)).join(''),d.pru.f?'Datos al '+d.pru.f:'',d.pru.ok,'Abrir')+
- tile('#calidad','Calidad','Liberaciones pendientes y avance que no cuadra',d.cal.rows.map(r=>rw(r[0],r[1],'',d.cal.ok)).join(''),'',d.cal.ok,'Abrir')+'</div>';
+ tile('#calidad','Calidad','Lo que Construcción concluyó y Calidad debe liberar',d.cal.rows.map(r=>rw(r[0],r[1],'',d.cal.ok)).join(''),'',d.cal.ok,'Abrir')+'</div>';
  $('sf').onsubmit=e=>{e.preventDefault();const v=$('sq').value.trim();if(v)location.hash='#consulta/'+encodeURIComponent(Suite.cruce(v)||v.toUpperCase())}}
 function pantalla(r,p,el){
- if(r==='construccion'){const T=[['montaje','Montaje'],['soportes','Soportes'],['soldadura','Soldadura']],t=T.some(x=>x[0]===p)?p:'montaje';
-  el.innerHTML='<div class="tabs">'+T.map(x=>'<a href="#construccion/'+x[0]+'" class="'+(x[0]===t?'on':'')+'">'+x[1]+'</a>').join('')+'</div><div id="cv"></div>';Mo(t).vista(el.querySelector('#cv'));return'Construcción'}
+ if(r==='construccion'){const T=[['montaje','Montaje'],['soportes','Soportes'],['soldadura','Soldadura'],['revision','Avance por revisar']],t=T.some(x=>x[0]===p)?p:'montaje';
+  el.innerHTML='<div class="tabs">'+T.map(x=>'<a href="#construccion/'+x[0]+'" class="'+(x[0]===t?'on':'')+'">'+x[1]+'</a>').join('')+'</div><div id="cv"></div>';if(t==='revision'){const C=Suite.calidad,cv=el.querySelector('#cv');if(C)C.revisar(cv);else cv.innerHTML='<div class="c er">Falta el archivo <b>suite/calidad.js</b> en el sitio o el navegador tiene una versión anterior.</div>'}else Mo(t).vista(el.querySelector('#cv'));return'Construcción'}
  if(r==='pruebas'){Mo('paquetes').vista(el);return'Pruebas hidrostáticas'}
- if(r==='calidad'){Suite.calidad.t=['pend','paq','sob'].includes(p)?p:'pend';Mo('calidad').vista(el);return'Calidad'}
+ if(r==='calidad'){if(!Suite.calidad){el.innerHTML='<div class="c er">Falta el archivo <b>suite/calidad.js</b> en el sitio o el navegador tiene una versión anterior. Súbelo al repositorio, sube también sw.js y recarga con Ctrl+Shift+R.</div>';return'Calidad'}Suite.calidad.t=['pend','paq','sob'].includes(p)?p:'pend';Mo('calidad').vista(el);return'Calidad'}
  if(r==='ncd'){Mo('cambios').vista(el);return'Cambios de ingeniería'}
  if(r==='usuarios'){Mo('usuarios').vista(el);return'Usuarios'}
  if(r==='bitacora'){Mo('bitacora').vista(el);return'Bitácora'}
