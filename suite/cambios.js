@@ -1,6 +1,6 @@
 /* MÓDULO · CAMBIOS DE INGENIERÍA (bitácora de NCD). Fecha de emisión = fecha en que el cambio se aprueba. */
 (function(g){
-const Suite=g.Suite,N=Suite.norm,esc=Suite.esc,C=Suite.cambios={ev:[],idx:{},info:''};
+const Suite=g.Suite,S=Suite,N=Suite.norm,esc=Suite.esc,C=Suite.cambios={ev:[],idx:{},info:''};
 /* [id, nombre, patrón, módulos que deben enterarse] */
 const TIPOS=[
  ['sop','Soportes y placas de carga',/SOPORT|PLACA.? DE CARGA|UBOLT|GUIA|CLIP/,['soportes','alineacion']],
