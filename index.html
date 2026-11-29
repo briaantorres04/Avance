@@ -618,7 +618,13 @@ const ef=s=>s.est||s.res;
 const hoy=()=>new Date().toLocaleDateString('en-CA');
 const dEv=s=>Math.floor((Date.now()-new Date(s.fecha+'T00:00'))/864e5);
 const m1=v=>(+v).toLocaleString('es-MX',{maximumFractionDigits:1});
-function lg(s,t){s.hist=s.hist||[];s.hist.push(hoy()+' · '+(sup||'—')+' · '+t);s.fmod=hoy()}
+function lg(s,t){s.hist=s.hist||[];s.hist.push(hoy()+' · '+(sup||'—')+' · '+t);s.fmod=hoy();
+ try{if(window.Suite&&Suite.evento){const u=Suite.usr&&Suite.usr.actual(),k=Object.keys(S).find(x=>S[x]===s)||(cur&&cur.iso)||'';
+  Suite.evento({mod:'alineacion',tipo:/Liberado/.test(t)&&/^Marcado/.test(t)?'liberación':'registro',k,texto:t+(u?'':' (supervisor declarado: '+(sup||'—')+')')})}}catch(e){}}
+/* Registro de acciones sin historial de isométrico (cargas, exportaciones) */
+const evA=(tipo,texto)=>{try{window.Suite&&Suite.evento&&Suite.evento({mod:'alineacion',tipo,texto})}catch(e){}};
+/* Solo el rol Calidad libera. Aplica únicamente cuando hay una sesión de la suite iniciada */
+const sinLibera=(perm)=>{try{const U=window.Suite&&Suite.usr,u=U&&U.actual();return u&&!U.puede(perm||'liberar')?u:null}catch(e){return null}};
 const ld=s=>[s.fecha,s.ftrab,s.flib,s.fmod].filter(Boolean).map(String).sort().pop()||'';
 const fl=r=>(!pf||r.pl===pf)&&(!sf||(S[r.iso]&&ef(S[r.iso])===sf))&&(flt==='all'||(flt==='pend'?!S[r.iso]:flt==='work'?(S[r.iso]&&S[r.iso].res==='Trabajable'&&!S[r.iso].est):!!S[r.iso]));
 
@@ -716,6 +722,7 @@ function done(k,fields){
 function est(k){
  const s=S[cur.iso],t=hoy(),e=m=>{msg='⚠ '+m;draw()};
  if(!sup)return e('Escribe tu nombre de supervisor.');
+ if(k==='Liberado'||(k==='back'&&s.est==='Liberado')){const rv=k!=='Liberado',nu=sinLibera(rv?'revertir':'liberar');if(nu)return e((rv?'Solo el jefe o el superintendente de calidad pueden revertir una liberación.':'Solo el personal de calidad puede liberar.')+' Entraste como '+nu.nombre+' ('+Suite.usr.roles[nu.rol]+').')}
  if(k==='Trabajado'){
    if(s.res!=='Trabajable')return e('Solo se puede marcar Trabajado si el resultado es Trabajable. Reevalúa cuando ya tenga material o andamio.');
    s.est='Trabajado';s.ftrab=t;delete s.flib;
@@ -873,11 +880,14 @@ function dash(){
  return h;
 }
 /* draw(): conserva el scroll de la lista al redibujar */
+function lockSup(){try{const u=window.Suite&&Suite.usr&&Suite.usr.actual();if(!u)return;if(sup!==u.nombre){sup=u.nombre;try{localStorage.setItem(K+'s',sup)}catch(e){}}
+ const i=$('sup'),l=$('sup_select');if(i){i.value=u.nombre;i.readOnly=true}if(l)l.style.display='none'}catch(e){}}
 function draw(){
  const ls0=$('ls'),sc=ls0?ls0.scrollTop:0;
  $('t1').className=tab==='ev'?'on':'';$('t2').className=tab==='db'?'on':'';$('t3').className=tab==='pg'?'on':'';
  $('m').innerHTML=(tab==='al'?'':bn())+(tab==='ev'?'<div class="g">'+lista()+'<div id="pnl">'+panel()+'</div></div>':tab==='pg'?pg():tab==='al'?al():dash());
  const ls1=$('ls');if(ls1&&sc)ls1.scrollTop=sc;
+ lockSup();
 }
 $('t1').onclick=()=>{tab='ev';draw()};$('t2').onclick=()=>{tab='db';draw()};$('t3').onclick=()=>{tab='pg';draw()};
 const sched=()=>Object.keys(S).filter(k=>S[k].pfecha);
@@ -934,7 +944,7 @@ function soportes(t,name){const R=csv(t),H=R[0]||[],ix=n=>H.indexOf(n);
   (o[i]=o[i]||[]).push([r[ix('Soporte')],r[ix('Descripcion')],r[ix('Estado')],+r[ix('Cantidad completada')]||0,+r[ix('Cantidad total')]||1,r[ix('Responsable')],r[ix('Fecha liberacion')],(ob.match(/Recibido:\s*(\d{4}-\d{2}-\d{2})/)||[])[1]||'',(ob.match(/Sem\. programada:\s*(\S+)/)||[])[1]||'',ob.replace(/\|?\s*Sem\. programada:\s*\S+/,'').replace(/\|?\s*Recibido:\s*\S+/,'').replace(/^[\s|]+|[\s|]+$/g,'').slice(0,600),!r[ix('Ultima actualizacion')],r[ix('Ultima actualizacion')]||'',r[ix('Tiene foto')]||''])
  }
  for(const k of sched()){const z=S[k];if(!z.sp0){const a0=spOf(k);if(a0)z.sp0=pendS(a0).map(y=>y[0])}}
- SP=o;const ap=applyChanges(true);sv(false);spi='Checklist: '+name+' · cargado el '+hoy();idb('s',{d:SP,i:spi}).catch(()=>alert('Se cargaron, pero no se pudieron guardar en este dispositivo.'));
+ SP=o;const ap=applyChanges(true);sv(false);spi='Checklist: '+name+' · cargado el '+hoy();evA('carga','Checklist de soportes: '+name);idb('s',{d:SP,i:spi}).catch(()=>alert('Se cargaron, pero no se pudieron guardar en este dispositivo.'));
  const n=Object.values(SP).reduce((a,b)=>a+b.length,0);cur=null;draw();alert(n+' soportes de '+Object.keys(SP).length+' isométricos cargados.'+(ap.re?' Se volvieron a aplicar '+ap.re+' cambios hechos en la app.':'')+(ap.ab?' '+ap.ab+' cambios ya estaban en el checklist y se descartaron.':''))}
 function exportarCSV(){
   if(!Object.keys(SP).length){alert('No hay datos de soportes cargados para exportar.');return}
@@ -975,6 +985,7 @@ function cambiarEstSoporte(iso,cod,nuevo){
   const r=D.find(x=>x.iso===iso),k=r?crOf(r):String(iso).replace(/^[A-Z]+-\d+-\d+-K-/,''),it=(SP[k]||[]).find(x=>x[0]===cod);
   if(!it)return;
   const prev=it[2];if(prev===nuevo)return;
+  if(nuevo==='Liberado'||prev==='Liberado'){const rv=nuevo!=='Liberado',nu=sinLibera(rv?'revertir':'liberar');if(nu){alert((rv?'Solo el jefe o el superintendente de calidad pueden revertir la liberación de un soporte.':'Solo el personal de calidad puede liberar soportes.')+' Entraste como '+nu.nombre+' ('+Suite.usr.roles[nu.rol]+').');draw();return}}
   spO[iso]=true;
   let motivo='';
   if(nuevo==='Rechazado'){
@@ -1022,6 +1033,7 @@ $('ex').onclick=()=>{
  try{const w=XLSX.utils.book_new(),s1=XLSX.utils.aoa_to_sheet(A),s2=XLSX.utils.aoa_to_sheet(B),s4=XLSX.utils.aoa_to_sheet([['Fecha','Cuadrilla','Equipo','Isométrico','Unidad','Prioridad','Complejidad','Metros','Estado','Retroalimentación'],...sched().sort((x,y)=>S[x].pfecha.localeCompare(S[y].pfecha)).map(k=>{const x=S[k];return[x.pfecha,x.pcuad||'',eqName(x.peq),k,x.un,x.pr,x.cmplx||'Media',x.mt,x.pest,x.pnota||'']})]),s5=XLSX.utils.aoa_to_sheet([['Id','Nombre','Tipo','Altura máx. (m)','Estado'],...EQ.map(e=>[e.id,e.nom,e.tipo,e.alt,e.est])]),s6=XLSX.utils.aoa_to_sheet([['Id','Nombre','Turno','Integrantes'],...QD.map(q=>[q.id,q.nom,q.turno,q.n])]),s7=XLSX.utils.aoa_to_sheet([['Isométrico','Soporte','Descripción','Estado','Días','Material recibido','Excepción (motivo)','Fecha de excepción','Instalado en checklist'],...alertas().map(x=>[x.iso,x.c,x.d,x.est,x.dias,x.rec||'',x.exc?x.exc.m:'',x.exc?x.exc.f:'',x.ok?'Sí':'No'])]),s8=XLSX.utils.aoa_to_sheet([['Isométrico','Soporte','Motivo','Fecha'],...Object.keys(S).flatMap(k=>Object.keys(S[k].exc||{}).map(c=>[k,c,S[k].exc[c].m,S[k].exc[c].f]))]),s9=XLSX.utils.aoa_to_sheet([['Isométrico','Soporte','Fecha de cierre','Nota'],...Object.keys(S).flatMap(k=>Object.keys(S[k].cerr||{}).map(c=>[k,c,S[k].cerr[c].f,S[k].cerr[c].n||'']))]),s10=XLSX.utils.aoa_to_sheet([['Isométrico','Soporte asignado'],...Object.keys(S).flatMap(k=>(S[k].sp0||[]).map(c=>[k,c]))]),s11=XLSX.utils.aoa_to_sheet([['Isométrico (cruce)','Soporte','Estado','Fecha','Supervisor','Motivo'],...SPC.map(c=>[c.k,c.c,c.e,c.f,c.s||'',c.m||''])]),s3=XLSX.utils.aoa_to_sheet([['Unidad','Isométricos','Metros elegibles','m por trabajar','m trabajados','m liberados'],...mu().map(r=>[r[0],r[1],...r.slice(2).map(v=>Math.round(v*10)/10)])]);
   s1['!cols']=H.map((h,i)=>({wch:i===0?34:i===14||i===19||i===22||i===27||i===28?36:16}));s2['!cols']=B[0].map(()=>({wch:20}));
   XLSX.utils.book_append_sheet(w,s1,'Evaluaciones');XLSX.utils.book_append_sheet(w,s2,'Resumen');XLSX.utils.book_append_sheet(w,s3,'Metros por unidad');XLSX.utils.book_append_sheet(w,s4,'Programa');XLSX.utils.book_append_sheet(w,s5,'Equipos');XLSX.utils.book_append_sheet(w,s6,'Cuadrillas');XLSX.utils.book_append_sheet(w,s7,'Soportes por instalar');XLSX.utils.book_append_sheet(w,s8,'Excepciones');XLSX.utils.book_append_sheet(w,s9,'Alertas cerradas');XLSX.utils.book_append_sheet(w,s10,'Soportes asignados');XLSX.utils.book_append_sheet(w,s11,'Cambios soportes');
+  try{const U=window.Suite&&Suite.usr,u=U&&U.actual();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([['Exportado por','Rol','Fecha y hora','Dispositivo'],[u?u.nombre:'Sin identificar (supervisor declarado: '+(sup||'—')+')',u?U.roles[u.rol]:'',new Date().toLocaleString('es-MX',{hour12:false}),window.Suite&&Suite.dev?Suite.dev():'']]),'Registro de uso');evA('exportación','Excel de evaluaciones')}catch(e){}
   guarda(XLSX.write(w,{bookType:'xlsx',type:'array'}),'Evaluacion_alineacion_'+new Date().toLocaleDateString('en-CA')+'.xlsx')}
  catch(e){alert('No se pudo guardar el Excel.')}};
 function cargar(buf,name){
@@ -1036,7 +1048,7 @@ function cargar(buf,name){
   const t=T[k]||(T[k]={cr:ci.k>=0?r[ci.k]:'',n:0,m:0,a:0,mt:0,fm:'',pl:r[ci.p],un:String(r[ci.u]),pr:r[ci.r]});
   t.n++;if(has(r[ci.fm])){t.m++;const d=ISO(r[ci.fm]);if(d>t.fm)t.fm=d}if(has(r[ci.fa]))t.a++;if(typeof r[ci.m]==='number')t.mt+=r[ci.m]}
  D=Object.keys(T).filter(k=>T[k].n===T[k].m&&T[k].a===0&&T[k].mt>6).map(k=>({iso:k,cr:T[k].cr,pl:T[k].pl,un:T[k].un,pr:T[k].pr,sp:T[k].n,mt:Math.round(T[k].mt*10)/10,fm:T[k].fm})).sort((x,y)=>(x.pr+x.fm+x.iso).localeCompare(y.pr+y.fm+y.iso));
- info='Avance: '+name;try{localStorage.setItem(K+'d',JSON.stringify(D));localStorage.setItem(K+'i',info)}catch(e){alert('⚠ La lista se cargó, pero no se pudo guardar en este dispositivo; al cerrar la app tendrás que cargarla otra vez.')}
+ info='Avance: '+name;evA('carga','Avance de montaje: '+name+' · '+D.length+' isométricos elegibles');try{localStorage.setItem(K+'d',JSON.stringify(D));localStorage.setItem(K+'i',info)}catch(e){alert('⚠ La lista se cargó, pero no se pudo guardar en este dispositivo; al cerrar la app tendrás que cargarla otra vez.')}
  const f=Object.keys(S).filter(k=>!D.some(r=>r.iso===k)).length;cur=null;a=null;msg='';tab='ev';draw();
  alert(D.length+' isométricos elegibles cargados.'+(f?' '+f+' evaluaciones guardadas ya no aplican; se conservan en el Excel.':''))}
 function importar(buf){
@@ -1068,6 +1080,7 @@ $('ld').onclick=()=>{mode='L';$('fi').click()};$('im').onclick=()=>{mode='I';$('
 $('fi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{if(mode==='S'){soportes(await f.text(),f.name);return}const b=await f.arrayBuffer();mode==='L'?cargar(b,f.name):importar(b)}catch(x){alert('No se pudo leer el archivo.')}};
 initTheme();
+try{Suite.usr.cargar().then(()=>{if(Suite.usr.actual()){lockSup();draw()}})}catch(e){}
 idb('g').then(v=>{if(v&&v.d){SP=v.d;spi=v.i||'';applyChanges(false);try{if(alertas().length&&localStorage.getItem(K+'l')!==hoy()){localStorage.setItem(K+'l',hoy());tab='al'}}catch(e){}draw()}}).catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.Suite)Suite.cambios.cargar().then(n=>{if(n)draw()}).catch(()=>{});
