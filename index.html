@@ -626,7 +626,7 @@ const evA=(tipo,texto)=>{try{window.Suite&&Suite.evento&&Suite.evento({mod:'alin
 /* Solo el rol Calidad libera. Aplica únicamente cuando hay una sesión de la suite iniciada */
 const sinLibera=(perm)=>{try{const U=window.Suite&&Suite.usr,u=U&&U.actual();return u&&!U.puede(perm||'liberar')?u:null}catch(e){return null}};
 const ld=s=>[s.fecha,s.ftrab,s.flib,s.fmod].filter(Boolean).map(String).sort().pop()||'';
-const fl=r=>(!pf||r.pl===pf)&&(!sf||(S[r.iso]&&ef(S[r.iso])===sf))&&(flt==='all'||(flt==='pend'?!S[r.iso]:flt==='work'?(S[r.iso]&&S[r.iso].res==='Trabajable'&&!S[r.iso].est):!!S[r.iso]));
+const fl=r=>(!pf||r.pl===pf)&&(!sf||(S[r.iso]&&ef(S[r.iso])===sf))&&(flt==='all'||(flt==='pend'?!S[r.iso]:flt==='work'?(S[r.iso]&&S[r.iso].res==='Trabajable'&&!S[r.iso].est):flt==='blq'?(!S[r.iso]&&sinMat(r.iso)):!!S[r.iso]));
 
 let tab='ev',cur=null,a=null,flt='pend',q='',msg='';
 const dias=r=>Math.max(0,Math.floor((Date.now()-new Date(r.fm+'T00:00'))/864e5));
@@ -653,13 +653,15 @@ function setSort(s){
   draw();
 }
 
+/* ORDEN DE LA EVALUACIÓN: primero el material (dato de oficina), después lo que solo se ve en campo.
+   Si no hay material, se descarta sin ir a campo. */
 function nq(a){
+ if(!a.sop)return'sop';
+ if(a.sop==='Sí'){if(!a.mat)return'mat';if(a.mat==='No')return a.desc?null:'desc'}
  if(!a.mont)return'mont';
  if(a.mont==='No')return null;
  if(!a.coord)return'coord';
  if(a.coord==='No'&&!a.man)return'man';
- if(!a.sop)return'sop';
- if(a.sop==='Sí'){if(!a.mat)return'mat';if(a.mat==='No')return a.desc?null:'desc'}
  if(!a.plat)return'plat';
  if(a.plat==='Sí')return null;
  if(!a.and)return'and';
@@ -668,8 +670,8 @@ function nq(a){
 }
 
 function res(a){
- if(a.mont==='No')return'No alineable, Línea incompleta';
  if(a.sop==='Sí'&&a.mat==='No')return'No alineable por falta de material';
+ if(a.mont==='No')return'No alineable, Línea incompleta';
  if(a.plat==='Sí')return'Trabajable';
  if(a.and==='Sí')return a.fsol?'Pendiente por andamio':'Pendiente solicitud de andamio';
  return'Requiere otro medio de acceso';
@@ -689,9 +691,32 @@ const QT={
 
 function ans(k,v){a[k]=v;a.h.push(k);draw()}
 function back(){const k=a.h.pop();if(k)FL[k].forEach(f=>delete a[f]);draw()}
-function nw(){a={h:[],cmplx:(S[cur.iso]&&S[cur.iso].cmplx)||'Media'};draw()}
+/* PRE-EVALUACIÓN DE MATERIAL con los datos cargados (checklist de soportes; después MatMan).
+   Devuelve null si no hay datos de soportes para el isométrico. */
+/* MatMan (pendiente de recibir el extracto): disponibilidad en almacén por isométrico + tipo típico de soporte.
+   Mientras no se cargue, no aporta nada y solo cuenta la fecha de recibido del checklist. */
+let MM=null;
+function mmDisp(iso,x){return false}
+const tieneMat=(iso,x)=>!!x[7]||mmDisp(iso,x);
+function preMat(iso){
+  const sa=spOf(iso);if(!sa)return null;
+  const p=pendS(sa),f=p.filter(x=>!tieneMat(iso,x));
+  return{sop:p.length?'Sí':'No',mat:f.length?'No':'Sí',falt:f};
+}
+const sinMat=iso=>{const p=preMat(iso);return!!p&&p.mat==='No'};
+function nuevaEval(cmplx){
+  const n={h:[],cmplx:cmplx||'Media'},p=cur&&preMat(cur.iso);
+  if(p){
+    n.sop=p.sop;n.h.push('sop');
+    if(p.sop==='Sí'){n.mat=p.mat;n.h.push('mat');
+      if(p.mat==='No'){n.desc=p.falt.map(x=>x[0]+(x[1]?' ('+x[1]+')':'')).join(', ')+' · sin material recibido según checklist';n.h.push('desc')}}
+    n.auto=true;
+  }
+  return n;
+}
+function nw(){a=nuevaEval((S[cur.iso]&&S[cur.iso].cmplx)||'Media');draw()}
 function pick(i){
-  cur=D[i];a=S[cur.iso]?null:{h:[],cmplx:'Media'};msg='';draw();
+  cur=D[i];a=S[cur.iso]?null:nuevaEval('Media');msg='';draw();
   /* En móvil (una columna) lleva la vista al panel del isométrico */
   if(window.innerWidth<=860){const p=$('pnl');if(p)p.scrollIntoView({behavior:'smooth',block:'start'})}
 }
@@ -750,7 +775,7 @@ function cic(k){
    const n={h:[],cmplx:s.cmplx||'Media'};
    ['mont','coord','man','mtipo','sop'].forEach(f=>{if(s[f]!==undefined&&s[f]!=='')n[f]=s[f]});
    n.mat='Sí';
-   n.h=['mont','coord','man','sop','mat'].filter(x=>n[x]!==undefined&&(x!=='man'||n.coord==='No'));
+   n.h=['sop','mat','mont','coord','man'].filter(x=>n[x]!==undefined&&(x!=='man'||n.coord==='No'));
    lg(s,'Material recibido: se reanuda la evaluación (plataforma / andamio)');
    sv();a=n;msg='Material recibido. Responde lo que falta (plataforma, andamio) y guarda la evaluación.';draw();return;
  }
@@ -825,6 +850,7 @@ function panel(){
  const s=S[cur.iso];
  if(s&&!a){h+='<div class="q"><span class="b '+CL[ef(s)]+'">'+esc(ef(s))+'</span></div><p class="mu">Evaluado por '+esc(s.sup)+' el '+esc(s.fecha)+'.</p>'+det(s)+ext(s)+'<div class="yn" style="flex-wrap:wrap"><button onclick="est(\'Trabajado\')">Marcar Trabajado</button><button onclick="est(\'Liberado\')">Marcar Liberado</button>'+(s.est?'<button onclick="est(\'back\')">Quitar avance</button>':'')+'</div><button class="p" onclick="nw()">Reevaluar</button>';return h+'</div>'}
  const k=nq(a);
+ if(a.auto&&a.h.includes('sop'))h+='<p class="bl" style="padding:6px 8px">Material respondido con el checklist de soportes'+(a.mat==='Sí'||a.sop==='No'?': sin faltantes.':'.')+' Si en campo es distinto, toca Atrás y corrige.</p>';
  if(k===null){const r=res(a);h+='<div class="q">Resultado</div><span class="b '+CL[r]+'" style="font-size:15px">'+esc(r)+'</span>'+det(a)+'<div class="yn"><button onclick="back()">Atrás</button><button class="p" onclick="guardar()">Guardar evaluación</button></div>'}
  else if(QT[k]){
   h+='<div class="q">'+QT[k][0]+'</div><div class="mu">'+QT[k][1]+'</div>'+hint(k);
@@ -852,13 +878,13 @@ function lista(){
      ['Baja', 'Media', 'Alta', 'Crítica'].map(c => '<option value="'+c+'"'+(c===fltCmplx?' selected':'')+'>Complejidad: '+c+'</option>').join('') +
    '</select>' +
    '<input id="q" placeholder="Buscar isométrico" value="'+esc(q)+'" oninput="q=this.value;lst()">' +
-   '<div class="f" style="margin:8px 0 0"><button class="'+(flt==='pend'?'on':'')+'" onclick="flt=\'pend\';draw()">Sin evaluar</button><button class="'+(flt==='done'?'on':'')+'" onclick="flt=\'done\';draw()">Evaluados</button><button class="'+(flt==='work'?'on':'')+'" onclick="flt=\'work\';draw()">Por trabajar</button><button class="'+(flt==='all'?'on':'')+'" onclick="flt=\'all\';draw()">Todos</button></div>' +
+   '<div class="f" style="margin:8px 0 0"><button class="'+(flt==='pend'?'on':'')+'" onclick="flt=\'pend\';draw()">Sin evaluar</button><button class="'+(flt==='done'?'on':'')+'" onclick="flt=\'done\';draw()">Evaluados</button><button class="'+(flt==='work'?'on':'')+'" onclick="flt=\'work\';draw()">Por trabajar</button><button class="'+(flt==='blq'?'on':'')+'" onclick="flt=\'blq\';draw()">Sin material (datos)</button><button class="'+(flt==='all'?'on':'')+'" onclick="flt=\'all\';draw()">Todos</button></div>' +
    '<div class="sort-bar"><button class="'+(srt==='pr'?'p':'')+'" onclick="setSort(\'pr\')">Prioridad</button><button class="'+(srt==='mt'?'p':'')+'" onclick="setSort(\'mt\')">Metraje</button><button class="'+(srt==='dias'?'p':'')+'" onclick="setSort(\'dias\')">Antigüedad</button></div>' +
    '<div class="mu" style="margin-top:6px" id="lcnt">'+cnt(L)+(info?' · '+esc(info):'')+'</div><div class="l" id="ls">'+rows(L)+'</div></div>';
 }
 
 function cnt(L){return L.length+' isométricos'+(L.length>MAXROWS?' (mostrando '+MAXROWS+', afina el filtro o la búsqueda)':'')}
-function rows(L){return L.slice(0,MAXROWS).map(([r,i])=>{const s=S[r.iso];return'<div class="li'+(cur&&cur.iso===r.iso?' s':'')+'" onclick="pick('+i+')"><b>'+esc(r.iso)+'</b><br><small>'+esc(r.pr)+' · '+(s&&s.cmplx?esc(s.cmplx)+' · ':'')+r.mt+' m · '+dias(r)+' d'+(s?' · <span class="'+CL[ef(s)]+'">'+esc(ef(s))+'</span>':'')+(s&&s.res==='Pendiente solicitud de andamio'&&dEv(s)>=AL?' <span class="er">⚠ '+dEv(s)+' d</span>':'')+'</small></div>'}).join('')}
+function rows(L){return L.slice(0,MAXROWS).map(([r,i])=>{const s=S[r.iso];return'<div class="li'+(cur&&cur.iso===r.iso?' s':'')+'" onclick="pick('+i+')"><b>'+esc(r.iso)+'</b><br><small>'+esc(r.pr)+' · '+(s&&s.cmplx?esc(s.cmplx)+' · ':'')+r.mt+' m · '+dias(r)+' d'+(s?' · <span class="'+CL[ef(s)]+'">'+esc(ef(s))+'</span>':(sinMat(r.iso)?' · <span class="er">Sin material según datos</span>':''))+(s&&s.res==='Pendiente solicitud de andamio'&&dEv(s)>=AL?' <span class="er">⚠ '+dEv(s)+' d</span>':'')+'</small></div>'}).join('')}
 function lst(){const L=getFilteredList();$('ls').innerHTML=rows(L);const c=$('lcnt');if(c)c.innerHTML=cnt(L)+(info?' · '+esc(info):'')}
 const V=()=>D.filter(r=>!pf||r.pl===pf);
 function mu(){const x0=V(),sm=(x,f)=>x.filter(f).reduce((q,r)=>q+r.mt,0),g=r=>S[r.iso]||{},pt=r=>g(r).res==='Trabajable'&&!g(r).est,tr=r=>g(r).est==='Trabajado',lb=r=>g(r).est==='Liberado',row=(l,x)=>[l,x.length,sm(x,()=>1),sm(x,pt),sm(x,tr),sm(x,lb)];
@@ -868,7 +894,7 @@ function dash(){
  const ev=V().filter(r=>S[r.iso]),R=Object.keys(CL),n=k=>ev.filter(r=>ef(S[r.iso])===k).length,tot=V().length;
  const pa=ev.filter(r=>S[r.iso].and==='Sí'&&S[r.iso].plat==='No').reduce((s,r)=>s+(+S[r.iso].nand||0),0);
  const sa=ev.filter(r=>S[r.iso].res==='Pendiente solicitud de andamio'&&dEv(S[r.iso])>=AL);
- let h='<p class="mu">'+(pf?'Planta '+esc(pf):'Todas las plantas')+' · el filtro se cambia en la pestaña Evaluar</p><p class="mu">Alertar andamios sin solicitar a partir de <input type="number" min="1" value="'+AL+'" style="width:70px;display:inline" onchange="AL=Math.max(1,+this.value||3);try{localStorage.setItem(K+\'a\',AL)}catch(e){}draw()"> días</p><div class="kp"><div class="c"><span class="mu">Elegibles</span><b>'+tot+'</b></div><div class="c"><span class="mu">Evaluados</span><b>'+ev.length+'</b>'+Math.round(100*ev.length/(tot||1))+' %</div><div class="c"><span class="mu">Sin evaluar</span><b>'+(tot-ev.length)+'</b></div><div class="c ok"><span class="mu">Por trabajar</span><b>'+n('Trabajable')+'</b></div><div class="c er"><span class="mu">Sin material</span><b>'+n('No alineable por falta de material')+'</b></div><div class="c er"><span class="mu">Línea incompleta</span><b>'+n('No alineable, Línea incompleta')+'</b></div><div class="c wa"><span class="mu">Andamios requeridos</span><b>'+pa+'</b></div><div class="c bl"><span class="mu">Trabajados</span><b>'+n('Trabajado')+'</b></div><div class="c ok"><span class="mu">Liberados</span><b>'+n('Liberado')+'</b></div><div class="c er"><span class="mu">Andamios sin solicitar ≥ '+AL+' d</span><b>'+sa.length+'</b></div><div class="c er" style="cursor:pointer" onclick="tab=\'al\';draw()"><span class="mu">Soportes por instalar en alerta</span><b>'+alertas().length+'</b></div></div>';
+ let h='<p class="mu">'+(pf?'Planta '+esc(pf):'Todas las plantas')+' · el filtro se cambia en la pestaña Evaluar</p><p class="mu">Alertar andamios sin solicitar a partir de <input type="number" min="1" value="'+AL+'" style="width:70px;display:inline" onchange="AL=Math.max(1,+this.value||3);try{localStorage.setItem(K+\'a\',AL)}catch(e){}draw()"> días</p><div class="kp"><div class="c"><span class="mu">Elegibles</span><b>'+tot+'</b></div><div class="c"><span class="mu">Evaluados</span><b>'+ev.length+'</b>'+Math.round(100*ev.length/(tot||1))+' %</div><div class="c"><span class="mu">Sin evaluar</span><b>'+(tot-ev.length)+'</b></div><div class="c er" style="cursor:pointer" onclick="flt=\'blq\';sf=\'\';tab=\'ev\';cur=null;draw()"><span class="mu">Sin material según datos (sin evaluar)</span><b>'+V().filter(r=>!S[r.iso]&&sinMat(r.iso)).length+'</b></div><div class="c ok"><span class="mu">Por trabajar</span><b>'+n('Trabajable')+'</b></div><div class="c er"><span class="mu">Sin material</span><b>'+n('No alineable por falta de material')+'</b></div><div class="c er"><span class="mu">Línea incompleta</span><b>'+n('No alineable, Línea incompleta')+'</b></div><div class="c wa"><span class="mu">Andamios requeridos</span><b>'+pa+'</b></div><div class="c bl"><span class="mu">Trabajados</span><b>'+n('Trabajado')+'</b></div><div class="c ok"><span class="mu">Liberados</span><b>'+n('Liberado')+'</b></div><div class="c er"><span class="mu">Andamios sin solicitar ≥ '+AL+' d</span><b>'+sa.length+'</b></div><div class="c er" style="cursor:pointer" onclick="tab=\'al\';draw()"><span class="mu">Soportes por instalar en alerta</span><b>'+alertas().length+'</b></div></div>';
  const mx=Math.max(1,...R.map(n));
  h+='<div class="c"><b>Resultado de las evaluaciones</b> <span class="mu">· toca una barra para ver esa lista</span>'+R.map(k=>'<div class="bar '+CL[k]+'" style="cursor:pointer" data-k="'+esc(k)+'" onclick="goSf(this.dataset.k)"><span style="width:230px;color:var(--tx-main)">'+k+'</span><i style="width:'+(n(k)/mx*45)+'%"></i><b style="color:var(--tx-main)">'+n(k)+'</b></div>').join('')+'</div>';
  const P=[...new Set(V().map(r=>r.pr))].sort();
