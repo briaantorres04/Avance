@@ -68,6 +68,6 @@ P.vista=el=>{const tabs=[['res','Resumen'],['opo','Oportunidades'],['det','Detal
  el.innerHTML=S.cab('Paquetes de prueba',P.info,'Cargar paquetes liberados')+(P.pk.length?'<div class="pq"><div class="f2">'+tabs.map(t=>btn('tab',t[1],'data-t="'+t[0]+'"',P.t===t[0])).join('')+'</div>'+({res:P.res,opo:P.opo,det:P.det}[P.t]||P.res)()+'</div>':'');
  el.onclick=e=>{const b=e.target.closest('[data-a]');if(b)P.acc(b.dataset.a,b.dataset,el)};
  el.onchange=e=>{const t=e.target,c=t.dataset.c;if(!c)return;if(c==='es')P.es=t.value;else if(c==='sis')P.sis=t.value;else if(c==='q')P.q=t.value;P.vista(el)};
- S.ligar(el,P.importar,P.vista)};
+};
 S.mods.push({id:'paquetes',nom:'Paquetes de prueba',desc:'Listos para entregar y qué les falta',vista:P.vista,cargar:P.cargar,resumen:P.resumen});
 })(typeof window!=='undefined'?window:globalThis);
