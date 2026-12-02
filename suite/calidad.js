@@ -1,4 +1,4 @@
-/* MÓDULO · CALIDAD: bandeja de liberaciones 
+/* MÓDULO · CALIDAD: bandeja de liberaciones y alertas de avance por revisar (aviso para Construcción).
    Flujo: Construcción concluye → Calidad libera. Se calcula con los datos que ya están cargados:
    · Alineación: Trabajado (construcción) sin Liberado (reporte de liberación, Calidad).
    · Soportes: Instalado sin Liberado (reporte de liberación, Calidad).
@@ -39,7 +39,7 @@ C.vista=el=>{
  if(C.t==='pend'){
   const n=r=>L.filter(x=>x[0]===r).length;
   h='<div class="mu" style="margin:0 0 10px">Construcción concluye y Calidad libera. Esta lista se arma sola con los datos cargados; cada liberación se registra en su fuente (app de alineación, checklist, reporte FR). «Días» cuenta desde el último dato de ese isométrico.</div>'+
-   '<div class="kp">'+rubros.map(r=>kpi(r==='Paquete'?'Paquetes':r,n(r),'wa')).join('')+'</div>'+
+   '<div class="kp">'+[['Soldadura (VT)','Soldadura sin inspección'],['Soportes','Soportes sin inspección'],['Alineación','Alineación por liberar'],['Paquete','Paquetes con dossier completo']].map(r=>kpi(r[1],n(r[0]),'wa')).join('')+'</div>'+
    S.tabla('Concluido por construcción · pendiente de liberación de Calidad',['Rubro','Isométrico / paquete','Planta','Pendiente','#Cantidad','Último dato','#Días','Dónde se libera'],
     L.sort((a,b)=>(dias(b[3])||0)-(dias(a[3])||0)).map(x=>[x[0],x[0]==='Paquete'?x[1]:lk(x[1]),x[0]==='Paquete'?'—':pl(x[1]),x[2],x[4],f(x[3]),dias(x[3])===''?'—':dias(x[3]),x[5]]),200,L.length?'Lo más antiguo primero. Usa el filtro de planta y «Segmentar por → Rubro».':'')}
  else if(C.t==='paq'){
