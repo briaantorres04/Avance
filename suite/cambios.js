@@ -41,15 +41,12 @@ C.vista=el=>{
  let S0={};try{S0=JSON.parse(localStorage.getItem('evalAlin1'))||{}}catch(e){}
  const ev=C.ev,A=C.alertas(S0),NC=new Set(ev.map(x=>x.n)).size,T=TIPOS.map(x=>{const L=ev.filter(y=>y.tp.includes(x[0]));return[x[1],L.length,new Set(L.map(y=>y.n)).size,x[3].join(', ')]}),O=ev.filter(y=>!y.tp.length);T.push(['Sin tipo reconocido',O.length,new Set(O.map(y=>y.n)).size,'alineacion']);
  const mxT=Math.max(1,...T.map(r=>r[1])),M={};ev.forEach(x=>{if(x.e){const m=x.e.slice(0,7);M[m]=(M[m]||new Set()).add(x.n)}});const mk=Object.keys(M).sort().slice(-14),mxM=Math.max(1,...mk.map(m=>M[m].size));
- el.innerHTML='<div class="c"><b>Cambios de ingeniería (NCD)</b><div class="mu">'+esc(C.info||'Aún no hay bitácora cargada.')+'</div><p><button class="p" id="nb">Cargar bitácora NCD</button><input id="nf" type="file" accept=".xlsx,.xlsm,.xls" hidden></p><div class="mu">La fecha de emisión es la fecha en que el cambio se aprueba. Si es posterior a la evaluación de alineación, el isométrico queda en "Reevaluar".</div></div>'+
+ el.innerHTML='<div class="c"><b>Cambios de ingeniería (NCD)</b><div class="mu">'+esc(C.info||'Aún no hay bitácora cargada.')+'</div><a class="dlink" href="#datos">'+(C.ev.length?'Actualizar bitácora en Datos':'Cargar bitácora en Datos')+' →</a><div class="mu">La fecha de emisión es la fecha en que el cambio se aprueba. Si es posterior a la evaluación de alineación, el isométrico queda en "Reevaluar".</div></div>'+
  (ev.length?'<div class="ui"><div class="kp">'+S.kp('Renglones',ev.length)+S.kp('NCD distintas',NC)+S.kp('Isométricos con NCD',Object.keys(C.idx).length)+S.kp('Sin fecha de emisión',ev.filter(x=>!x.e).length,'wa')+S.kp('Evaluaciones a reevaluar',A.length,A.length?'er':'ok')+'</div>'+
  '<div class="c"><b>Tipo de cambio</b><div class="mu" style="margin:2px 0 8px">Clasificación por palabras del título; largo de la barra = renglones.</div>'+T.map(r=>S.hb(esc(r[0])+'<br><span class="mu" style="font-size:11px">avisa a: '+esc(r[3])+'</span>',100*r[1]/mxT,r[1]+' renglones · '+r[2]+' NCD','var(--ac)')).join('')+'</div>'+
  '<div class="c"><b>NCD emitidas por mes</b><div class="mu" style="margin:2px 0 8px">Cuántas NCD distintas se aprobaron cada mes (últimos 14 meses con datos).</div>'+mk.map(m=>S.hb(m,100*M[m].size/mxM,M[m].size+' NCD','var(--ok)')).join('')+'</div>'+
  S.tabla('Reevaluar en Alineación',['Isométrico','Evaluado el','Última NCD','Emisión','Cambio','#NCD nuevas'],A.slice(0,300).map(r=>[r.iso,r.fe,r.u.n,r.u.e,r.u.t,r.n]),300,A.length?'Evaluaciones de alineación anteriores a una NCD aprobada.':'Ninguna evaluación quedó anterior a una NCD.')+'</div>':'');
- el.querySelector('#nb').onclick=()=>el.querySelector('#nf').click();
- el.querySelector('#nf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{await C.importar(f)}catch(x){alert(x.message||'No se pudo leer el archivo.')}C.vista(el)};
-};
+ };
 /* NCD aprobadas después de la fecha de un dato, para un módulo; y tabla de alertas {llave:fecha} */
 C.nuevas=(k,mod,d)=>C.de(k).filter(x=>x.m.includes(mod)&&x.e&&d&&x.e>d).sort((a,b)=>b.e.localeCompare(a.e));
 C.alertasMod=(mod,F)=>Object.keys(F).map(k=>{const L=C.nuevas(k,mod,F[k]);return L.length?[k,F[k],L[0].n,L[0].e,L[0].t,L.length]:null}).filter(Boolean);
