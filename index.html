@@ -192,6 +192,16 @@ a.btnlink{display:inline-block;font-size:13px;font-weight:700;text-transform:upp
 select.sps{width:auto;min-height:40px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer}
 body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:21}
 @media (pointer:coarse){input,select,textarea{font-size:16px;min-height:44px}button{min-height:44px;font-size:13px;padding:10px 14px}.b{font-size:12px}}
+/* MENÚ RESPALDO */
+details.menu{position:relative}
+details.menu>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--border-strong);background:var(--surface-alt);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+details.menu>summary::-webkit-details-marker{display:none}
+details.menu>summary::after{content:"▾";margin-left:8px;color:var(--tx-muted)}
+details.menu[open]>summary{border-color:var(--accent)}
+.menu-pop{position:absolute;right:0;top:calc(100% + 4px);z-index:30;width:300px;display:grid;gap:6px;padding:10px;background:var(--surface);border:1px solid var(--border-strong);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.menu-pop button{width:100%;text-align:left}
+.menu-note{font-size:11px;color:var(--tx-muted);padding:4px 2px 0;line-height:1.4}
+
 /* INDICADOR DE CAMBIOS NO RESPALDADOS */
 .unsaved-badge {
   display: inline-block;
@@ -519,13 +529,18 @@ details summary {
 
   <div class="actions-group">
     <a class="btnlink" href="suite/index.html" style="background:var(--surface-alt);color:var(--tx-main);border-color:var(--border-strong)">← Suite</a>
+    <span id="dchip"></span>
+    <details class="menu" id="rsp">
+      <summary>Respaldo<span id="rsp_cnt"></span></summary>
+      <div class="menu-pop">
+        <button id="ex" class="p">Guardar evaluaciones en Excel<span id="unsaved_cnt"></span></button>
+        <button id="im">Importar respaldo de otro supervisor</button>
+        <button id="ex_sp" onclick="exportarCSV()">Exportar cambios de soportes (CSV)<span id="spc_cnt"></span></button>
+        <div class="menu-note">Las evaluaciones viven en este dispositivo: guárdalas al terminar cada turno. Los archivos base (avance, checklist) se cargan en Datos.</div>
+      </div>
+    </details>
     <button id="th_btn" onclick="toggleTheme()">Modo Sol</button>
-    <button id="ld">Cargar Avance</button>
-    <button id="lsp">Cargar Soportes</button>
-    <button id="ex_sp" onclick="exportarCSV()">Exportar CSV Soportes<span id="spc_cnt"></span></button>
-    <button id="im">Importar</button>
-    <button id="ex" class="p">Guardar en Excel<span id="unsaved_cnt"></span></button>
-    <input id="fi" type="file" accept=".xlsx,.xlsm,.xls,.csv" hidden>
+    <input id="fi" type="file" accept=".xlsx,.xlsm,.xls" hidden>
   </div>
 </header>
 
@@ -534,7 +549,7 @@ details summary {
 <main id="m"></main>
 
 <script src="xlsx.full.min.js"></script>
-<script src="suite/core.js"></script><script src="suite/cambios.js"></script>
+<script src="suite/core.js"></script><script src="suite/cambios.js"></script><script src="suite/datos.js"></script>
 <script>
 let D=[],info='',pf='',sf='',fltCmplx='',AL=3,EQ=[],QD=[],pa=null,pd='',SP={},spi='',unsaved=0,metaDia=120,srt='pr',spO={},SPC=[];
 const K='evalAlin1';let S={},sup='';
@@ -592,6 +607,8 @@ function updateUnsavedUI(){
   const el = $('unsaved_cnt');
   if(!el) return;
   el.innerHTML = unsaved > 0 ? '<span class="unsaved-badge">' + unsaved + '</span>' : '';
+  const rc = $('rsp_cnt'), t = unsaved + SPC.length;
+  if(rc) rc.innerHTML = t > 0 ? '<span class="unsaved-badge" title="Cambios sin respaldar">' + t + '</span>' : '';
 }
 
 let svErr=false;
@@ -830,7 +847,7 @@ function guardar(){
 }
 
 function panel(){
- if(!cur)return'<div class="c mu">'+(D.length?'Elige un isométrico de la lista. Solo aparecen los que están al 100 % de montaje, sin alineación y con más de 6 m.':'Aún no hay datos. Toca “Cargar avance” y elige el Excel del avance de montaje (hoja “Alineacion”). Se hace una vez con internet o con el archivo ya descargado; después funciona sin conexión.')+'</div>';
+ if(!cur)return'<div class="c mu">'+(D.length?'Elige un isométrico de la lista. Solo aparecen los que están al 100 % de montaje, sin alineación y con más de 6 m.':'Aún no hay datos. Carga el avance de montaje en <a href="suite/index.html#datos" style="color:var(--accent)">Datos</a> (se hace una vez; después funciona sin conexión).')+'</div>';
  
  const curCmplx = a ? (a.cmplx || 'Media') : ((S[cur.iso] && S[cur.iso].cmplx) || 'Media');
  
@@ -950,7 +967,6 @@ function pg(){if(!pd)pd=hoy();const day=dayL(),sin=D.filter(r=>(!pf||r.pl===pf)&
  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:14px"><div class="c"><b>Plataformas de elevación</b>'+EQ.map(e=>{const u=uso(e.id),st=e.est==='Mantenimiento'?['er','Mantenimiento']:u?['wa','Asignada el '+pd]:['ok','Disponible'];return'<div style="padding:8px 0;border-bottom:1px solid var(--border)"><b>'+esc(e.nom)+'</b> <span class="mu">'+esc(e.tipo)+(e.alt?' · '+esc(e.alt)+' m':'')+'</span><div style="margin-top:4px"><span class="b '+st[0]+'">'+esc(st[1])+'</span> <button data-k="'+e.id+'" onclick="togEq(this.dataset.k)">'+(e.est==='Mantenimiento'?'Marcar disponible':'Mantenimiento')+'</button> <button data-k="'+e.id+'" onclick="delEq(this.dataset.k)">Quitar</button></div></div>'}).join('')+'<div class="f"><input id="eq_n" placeholder="Nombre o clave"><select id="eq_t"><option>Tijera</option><option>Articulada</option><option>Telescópica</option><option>Otra</option></select><input id="eq_a" type="number" placeholder="Altura máx. (m)"></div><button class="p" onclick="addEq()">Agregar plataforma</button></div>';
  h+='<div class="c"><b>Cuadrillas</b>'+QD.map(q=>'<div style="padding:8px 0;border-bottom:1px solid var(--border)"><b>'+esc(q.nom)+'</b> <span class="mu">turno '+esc(q.turno)+' · '+esc(q.n||'?')+' personas</span> <button data-k="'+q.id+'" onclick="delQd(this.dataset.k)">Quitar</button></div>').join('')+'<div class="f"><input id="qd_n" placeholder="Nombre"><select id="qd_t"><option>Día</option><option>Noche</option></select><input id="qd_i" type="number" placeholder="Integrantes"></div><button class="p" onclick="addQd()">Agregar cuadrilla</button></div></div>';
  return h}
-function csv(t){const R=[];let r=[],f='',q=false;t=t.replace(/^\ufeff/,'');for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);f='';R.push(r);r=[]}else f+=c}if(f||r.length){r.push(f);R.push(r)}return R}
 const idb=(m,v)=>new Promise((ok,no)=>{const q=indexedDB.open('alinSop',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{const db=q.result,tx=db.transaction('kv',m==='g'?'readonly':'readwrite'),st=tx.objectStore('kv'),rq=m==='g'?st.get('sp'):st.put(v,'sp');tx.oncomplete=()=>ok(rq.result);tx.onerror=()=>no(tx.error)};q.onerror=()=>no(q.error)});
 const EXC=['5S1','5S2','5LP','5DS2','5DS1','5ST','5DA1C','5DA2C','5DA3C'],isEx=c=>EXC.some(p=>String(c).toUpperCase().startsWith(p));
 const crOf=r=>r.cr||String(r.iso).replace(/^[A-Z]+-\d+-\d+-K-/,'');
@@ -961,17 +977,6 @@ function sdesc(x){const f=x[3]+'/'+x[4]+' pzas';
  if(okS(x))return f+(x[6]?' · '+x[6]:'')+(x[5]?' · '+x[5]:'');
  if(x[2]==='Rechazado')return'Rechazado, hay que reinstalarlo'+(x[9]?' · '+x[9]:'');
  return(x[10]?'Sin reportar en el checklist':'Pendiente')+' · material '+(x[7]?'recibido el '+x[7]:'sin fecha de recibido')+(x[8]?' · programado '+x[8]:'')+(x[9]?' · '+x[9]:'')}
-function soportes(t,name){const R=csv(t),H=R[0]||[],ix=n=>H.indexOf(n);
- if(ix('Isometrico')<0||ix('Soporte')<0||ix('Estado')<0){alert('Elige el CSV que exporta el checklist de soportes (columnas Isometrico, Soporte y Estado).');return}
- /* Columnas opcionales: si faltan, el cruce da datos incompletos; se avisa antes de cargar */
- const faltO=['Descripcion','Cantidad completada','Cantidad total','Responsable','Fecha liberacion','Observaciones','Ultima actualizacion'].filter(n=>ix(n)<0);
- if(faltO.length&&!confirm('Al CSV le faltan columnas: '+faltO.join(', ')+'.\n\nLos soportes pueden mostrarse con datos incompletos (por ejemplo, sin fecha de última actualización). ¿Cargar de todos modos?'))return;
- const o={};for(const r of R.slice(1)){const i=r[ix('Isometrico')];if(!i)continue;const ob=r[ix('Observaciones')]||'';
-  (o[i]=o[i]||[]).push([r[ix('Soporte')],r[ix('Descripcion')],r[ix('Estado')],+r[ix('Cantidad completada')]||0,+r[ix('Cantidad total')]||1,r[ix('Responsable')],r[ix('Fecha liberacion')],(ob.match(/Recibido:\s*(\d{4}-\d{2}-\d{2})/)||[])[1]||'',(ob.match(/Sem\. programada:\s*(\S+)/)||[])[1]||'',ob.replace(/\|?\s*Sem\. programada:\s*\S+/,'').replace(/\|?\s*Recibido:\s*\S+/,'').replace(/^[\s|]+|[\s|]+$/g,'').slice(0,600),!r[ix('Ultima actualizacion')],r[ix('Ultima actualizacion')]||'',r[ix('Tiene foto')]||''])
- }
- for(const k of sched()){const z=S[k];if(!z.sp0){const a0=spOf(k);if(a0)z.sp0=pendS(a0).map(y=>y[0])}}
- SP=o;const ap=applyChanges(true);sv(false);spi='Checklist: '+name+' · cargado el '+hoy();evA('carga','Checklist de soportes: '+name);idb('s',{d:SP,i:spi}).catch(()=>alert('Se cargaron, pero no se pudieron guardar en este dispositivo.'));
- const n=Object.values(SP).reduce((a,b)=>a+b.length,0);cur=null;draw();alert(n+' soportes de '+Object.keys(SP).length+' isométricos cargados.'+(ap.re?' Se volvieron a aplicar '+ap.re+' cambios hechos en la app.':'')+(ap.ab?' '+ap.ab+' cambios ya estaban en el checklist y se descartaron.':''))}
 function exportarCSV(){
   if(!Object.keys(SP).length){alert('No hay datos de soportes cargados para exportar.');return}
   const solo=SPC.length>0&&confirm('Hay '+SPC.length+' cambios de soportes hechos en la app.\n\nAceptar = exportar solo esos cambios.\nCancelar = exportar todo el checklist.');
@@ -1024,7 +1029,7 @@ function cambiarEstSoporte(iso,cod,nuevo){
   const sx=S[iso];if(sx)lg(sx,'Soporte '+cod+': '+prev+' → '+nuevo+(motivo?' ('+motivo+')':''));
   sv();saveSP();draw();
 }
-function sblock(iso){const a=spOf(iso);if(!a)return'<p class="mu" style="margin:8px 0">Sin datos de soportes para este isométrico'+(Object.keys(SP).length?'.':'. Carga el CSV del checklist con “Cargar soportes”.')+'</p>';
+function sblock(iso){const a=spOf(iso);if(!a)return'<p class="mu" style="margin:8px 0">Sin datos de soportes para este isométrico'+(Object.keys(SP).length?'.':'. Carga el checklist de soportes en Datos.')+'</p>';
  const q=sres(a),s=S[iso],ex=(s&&s.exc)||{},cc=(s&&s.cerr)||{},prog=s&&s.pfecha;
  const rows=relS(a).map(x=>{const e=ex[x[0]];return'<div style="padding:7px 0;border-bottom:1px solid var(--border)"><div style="display:flex;justify-content:space-between;align-items:center"><b>'+esc(x[0])+'</b> <select class="b sps '+({'Instalado':'wa','Liberado':'ok','Rechazado':'er'}[x[2]]||'mu')+'" data-i="'+esc(iso)+'" data-c="'+esc(x[0])+'" onchange="cambiarEstSoporte(this.dataset.i,this.dataset.c,this.value)"><option value="Pendiente"'+(x[2]==='Pendiente'?' selected':'')+'>Pendiente</option><option value="Instalado"'+(x[2]==='Instalado'?' selected':'')+'>Instalado</option><option value="Liberado"'+(x[2]==='Liberado'?' selected':'')+'>Liberado</option><option value="Rechazado"'+(x[2]==='Rechazado'?' selected':'')+'>Rechazado</option></select></div><div class="mu">'+esc(x[1])+' · '+esc(sdesc(x))+'</div>'+(e?'<div class="er">Excepción: '+esc(e.m)+' ('+e.f+')</div>':'')+(cc[x[0]]?'<div class="mu">Alerta cerrada el '+cc[x[0]].f+(cc[x[0]].n?' · '+esc(cc[x[0]].n):'')+' <button data-i="'+esc(iso)+'" data-c="'+esc(x[0])+'" onclick="reab(this.dataset.i,this.dataset.c)">Reabrir</button></div>':'')+(prog&&!okS(x)?'<button data-i="'+esc(iso)+'" data-c="'+esc(x[0])+'" onclick="exc(this.dataset.i,this.dataset.c)">'+(e?'Quitar excepción':'Hacer excepción')+'</button>':'')+'</div>'}).join('');
  return'<details '+(spO[iso]?'open ':'')+'data-i="'+esc(iso)+'" ontoggle="spO[this.dataset.i]=this.open" style="margin:10px 0"><summary><b>Soportes</b> <span class="mu">· '+(q.i+q.l)+' de '+q.n+' instalados'+(q.p?' · '+q.p+' pendientes ('+q.conRec+' con material recibido)':'')+(q.r?' · '+q.r+' rechazados':'')+'</span></summary>'+rows+'<small class="mu">'+esc(spi)+(a.length>relS(a).length?' · '+(a.length-relS(a).length)+' soportes no requeridos sin reportar (no se cuentan)':'')+'</small></details>'}
@@ -1062,21 +1067,6 @@ $('ex').onclick=()=>{
   try{const U=window.Suite&&Suite.usr,u=U&&U.actual();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([['Exportado por','Rol','Fecha y hora','Dispositivo'],[u?u.nombre:'Sin identificar (supervisor declarado: '+(sup||'—')+')',u?U.roles[u.rol]:'',new Date().toLocaleString('es-MX',{hour12:false}),window.Suite&&Suite.dev?Suite.dev():'']]),'Registro de uso');evA('exportación','Excel de evaluaciones')}catch(e){}
   guarda(XLSX.write(w,{bookType:'xlsx',type:'array'}),'Evaluacion_alineacion_'+new Date().toLocaleDateString('en-CA')+'.xlsx')}
  catch(e){alert('No se pudo guardar el Excel.')}};
-function cargar(buf,name){
- const w=XLSX.read(buf,{type:'array',cellDates:true}),sn=w.SheetNames.find(n=>/alineaci/i.test(n))||w.SheetNames[0];
- const A=XLSX.utils.sheet_to_json(w.Sheets[sn],{header:1,raw:true,defval:null}),hi=A.findIndex(r=>r&&r.includes('Isometrico')&&r.includes('Fecha de Montaje'));
- if(hi<0){alert('No encontré las columnas Isometrico y Fecha de Montaje. Elige el Excel del avance (hoja Alineacion).');return}
- /* Validación de TODAS las columnas que se usan; si falta una, antes daba resultados incorrectos en silencio */
- const falt=['Isometrico','Planta','Unidad','Mts','Prioridad Base Iso','Fecha de Montaje','Fecha Alineacion'].filter(n=>A[hi].indexOf(n)<0);
- if(falt.length){alert('Al Excel del avance le faltan estas columnas: '+falt.join(', ')+'.\n\nNo se cargó nada para no generar una lista incorrecta.');return}
- const c=n=>A[hi].indexOf(n),ci={k:c('Iso - Cruce'),i:c('Isometrico'),p:c('Planta'),u:c('Unidad'),m:c('Mts'),r:c('Prioridad Base Iso'),fm:c('Fecha de Montaje'),fa:c('Fecha Alineacion')},T={};
- for(const r of A.slice(hi+1)){const k=r[ci.i];if(!has(k))continue;
-  const t=T[k]||(T[k]={cr:ci.k>=0?r[ci.k]:'',n:0,m:0,a:0,mt:0,fm:'',pl:r[ci.p],un:String(r[ci.u]),pr:r[ci.r]});
-  t.n++;if(has(r[ci.fm])){t.m++;const d=ISO(r[ci.fm]);if(d>t.fm)t.fm=d}if(has(r[ci.fa]))t.a++;if(typeof r[ci.m]==='number')t.mt+=r[ci.m]}
- D=Object.keys(T).filter(k=>T[k].n===T[k].m&&T[k].a===0&&T[k].mt>6).map(k=>({iso:k,cr:T[k].cr,pl:T[k].pl,un:T[k].un,pr:T[k].pr,sp:T[k].n,mt:Math.round(T[k].mt*10)/10,fm:T[k].fm})).sort((x,y)=>(x.pr+x.fm+x.iso).localeCompare(y.pr+y.fm+y.iso));
- info='Avance: '+name;evA('carga','Avance de montaje: '+name+' · '+D.length+' isométricos elegibles');try{localStorage.setItem(K+'d',JSON.stringify(D));localStorage.setItem(K+'i',info)}catch(e){alert('⚠ La lista se cargó, pero no se pudo guardar en este dispositivo; al cerrar la app tendrás que cargarla otra vez.')}
- const f=Object.keys(S).filter(k=>!D.some(r=>r.iso===k)).length;cur=null;a=null;msg='';tab='ev';draw();
- alert(D.length+' isométricos elegibles cargados.'+(f?' '+f+' evaluaciones guardadas ya no aplican; se conservan en el Excel.':''))}
 function importar(buf){
  const W=XLSX.read(buf,{type:'array'}),s=W.Sheets['Evaluaciones'];if(!s){alert('Elige el Excel exportado por esta herramienta (hoja Evaluaciones).');return}
  const A=XLSX.utils.sheet_to_json(s,{header:1,defval:''});let n=0;
@@ -1101,13 +1091,15 @@ function importar(buf){
  rd('Cambios soportes').forEach(r=>{if(r[0]&&r[1]&&r[2]){const c={k:r[0],c:r[1],e:r[2],f:String(r[3]),s:r[4]||'',m:r[5]||''},o=SPC.find(z=>z.k===c.k&&z.c===c.c);if(!o)SPC.push(c);else if(c.f>o.f){SPC.splice(SPC.indexOf(o),1);SPC.push(c)}}});
  applyChanges(false);sv(false);draw();alert(n+' evaluaciones importadas o actualizadas.')}
 
-let mode='L';
-$('ld').onclick=()=>{mode='L';$('fi').click()};$('im').onclick=()=>{mode='I';$('fi').click()};$('lsp').onclick=()=>{mode='S';$('fi').click()};
+/* Respaldo: importar el Excel de evaluaciones de otro supervisor. Los archivos base se cargan en la pantalla Datos de la suite */
+$('im').onclick=()=>{$('rsp').open=false;$('fi').click()};
 $('fi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
- try{if(mode==='S'){soportes(await f.text(),f.name);return}const b=await f.arrayBuffer();mode==='L'?cargar(b,f.name):importar(b)}catch(x){alert('No se pudo leer el archivo.')}};
+ try{importar(await f.arrayBuffer())}catch(x){alert('No se pudo leer el archivo.')}};
+document.addEventListener('click',e=>{const m=$('rsp');if(m&&m.open&&!m.contains(e.target))m.open=false});
+if(window.Suite&&Suite.datos)Suite.datos.chip($('dchip'),'suite/index.html#datos');
 initTheme();
 try{Suite.usr.cargar().then(()=>{if(Suite.usr.actual()){lockSup();draw()}})}catch(e){}
-idb('g').then(v=>{if(v&&v.d){SP=v.d;spi=v.i||'';applyChanges(false);try{if(alertas().length&&localStorage.getItem(K+'l')!==hoy()){localStorage.setItem(K+'l',hoy());tab='al'}}catch(e){}draw()}}).catch(()=>{});
+idb('g').then(v=>{if(v&&v.d){SP=v.d;spi=v.i||'';if(v.nuevo){const ap=applyChanges(true);sv(false);idb('s',{d:SP,i:spi}).catch(()=>{});if(ap.re||ap.ab)msg='Checklist nuevo: '+(ap.re?ap.re+' cambios hechos en la app se volvieron a aplicar. ':'')+(ap.ab?ap.ab+' ya venían en el checklist.':'')}else applyChanges(false);try{if(alertas().length&&localStorage.getItem(K+'l')!==hoy()){localStorage.setItem(K+'l',hoy());tab='al'}}catch(e){}draw()}}).catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.Suite)Suite.cambios.cargar().then(n=>{if(n)draw()}).catch(()=>{});
 draw();
