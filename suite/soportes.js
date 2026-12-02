@@ -46,7 +46,7 @@ P.acc=(a,b,el)=>{const q=i=>el.querySelector(i);
  else if(a==='quitar'){delete P.as[b.k];P.guardar()}else if(a==='share'){P.share();return}
  P.vista(el)};
 P.vista=el=>{const L=Object.values(P.d),tabs=[['res','Resumen'],['opo','Oportunidades'],['prg','Programa']];
- el.innerHTML=S.cab('Soportes',P.info||'',null)+(L.length?'<div class="ui"><div class="f2">'+tabs.map(t=>btn('tab',t[1],'data-t="'+t[0]+'"',P.t===t[0])).join('')+'</div>'+({res:P.res,opo:P.opo,prg:P.prg}[P.t]||P.res)()+'</div>':'<div class="c mu">Sin datos de soportes en este dispositivo. En la app de alineación usa “Cargar soportes” con el CSV del checklist y vuelve aquí.</div>');
+ el.innerHTML=S.cab('Soportes',P.info||'',null)+(L.length?'<div class="ui"><div class="f2">'+tabs.map(t=>btn('tab',t[1],'data-t="'+t[0]+'"',P.t===t[0])).join('')+'</div>'+({res:P.res,opo:P.opo,prg:P.prg}[P.t]||P.res)()+'</div>':'<div class="c mu">Sin datos de soportes en este dispositivo. Carga el CSV del checklist en <a href="#datos">Datos</a>.</div>');
  el.onclick=e=>{const b=e.target.closest('[data-a]');if(b)P.acc(b.dataset.a,b.dataset,el)};
  el.onchange=e=>{const t=e.target,c=t.dataset.c;if(!c)return;if(c==='un')P.un=t.value;else if(c==='es')P.es=t.value;else if(c==='fp')P.fp=t.value||S.hoy();P.vista(el)}};
 S.mods.push({id:'soportes',nom:'Soportes',desc:'Oportunidades de instalación en lo montado',vista:P.vista,cargar:P.cargar,resumen:P.resumen});
