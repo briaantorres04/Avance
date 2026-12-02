@@ -46,7 +46,7 @@ td{font-family:Consolas,monospace}
 </style></head><body>
 <header><div class="hd" style="flex:1"><a id="bk" class="bk" href="#" style="display:none">← Suite</a><h1 id="tt">Suite de supervisión</h1></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div id="us"></div><button id="th">Cambiar tema</button></div></header>
 <main><div id="home"></div><div id="v"></div></main>
-<script src="../xlsx.full.min.js"></script><script src="core.js"></script><script src="cambios.js"></script><script src="montaje.js"></script><script src="soportes.js"></script><script src="soldadura.js"></script><script src="paquetes.js"></script><script src="consulta.js"></script><script src="calidad.js"></script><script src="acceso.js"></script>
+<script src="../xlsx.full.min.js"></script><script src="core.js"></script><script src="cambios.js"></script><script src="montaje.js"></script><script src="soportes.js"></script><script src="soldadura.js"></script><script src="paquetes.js"></script><script src="consulta.js"></script><script src="calidad.js"></script><script src="ruta.js"></script><script src="acceso.js"></script>
 <script>
 const $=i=>document.getElementById(i),E=Suite.esc,Mo=m=>Suite.mods.find(x=>x.id===m);
 try{document.documentElement.dataset.theme=localStorage.getItem('evalAlin1_theme')||'dark'}catch(e){}
@@ -58,13 +58,14 @@ function datos(){const S=Suite,r={};
  try{let T={};try{T=JSON.parse(localStorage.getItem('evalAlin1'))||{}}catch(e){}const v=Object.values(T);
   r.alin={ok:v.length>0,rows:[['Por trabajar',v.filter(x=>x.res==='Trabajable'&&!x.est).length],['Evaluados',v.length]],info:fch(localStorage.getItem('evalAlin1i')),T}}catch(e){r.alin={ok:false,rows:[]}}
  const md=ob(S.montaje.d),sd=ob(S.soportes.d),wd=ob(S.soldadura.d),M=S.montaje.d||{};
+ try{const R=S.ruta;if(R){const L=Object.values(R.calc());r.rut={ok:L.length>0,n:L.filter(x=>x.lista&&x.a==='Listo para verificar').length}}}catch(e){}
  r.mon={ok:md.length>0,n:md.filter(t=>t.e==='Oportunidad').length,f:fch(S.montaje.info)};
  r.sop={ok:sd.length>0,n:sd.filter(t=>S.soportes.cls(t)==='Instalar ahora').length,f:fch(S.soportes.info)};
  r.sol={ok:wd.length>0,n:wd.filter(x=>x.fw>x.fws&&M[S.cruce(x.iso)]&&M[S.cruce(x.iso)].e==='Montado').length,f:fch(S.soldadura.info)};
  let pq=[];try{if(S.paquetes.pk.length){S.paquetes.calc();pq=Object.values(S.paquetes.R)}}catch(e){}
  const pe=pq.filter(q=>!q.prob),c=e=>pe.filter(q=>q.e===e).length;
  r.pru={ok:pq.length>0,rows:[['Listos para entregar',c('Listo para entregar')],['Entregados, sin probar',c('Entregado, sin probar')],['Casi listas',c('Casi lista')]],f:fch(S.paquetes.info),ncp:pq.filter(q=>q.ncp>0).length};
- try{const C=S.calidad,L=C.cola(),so=C.sobre();r.cal={ok:ob(S.soportes.d).length>0||ob(S.soldadura.d).length>0||L.length>0||Object.keys(alin0()).length>0,rows:[['Pendientes de liberar',L.length]]};r.rev=so.length}catch(e){r.cal={ok:false,rows:[]};r.rev=0}
+ try{const C=S.calidad,L=C.cola(),so=C.sobre();r.cal={ok:ob(S.soportes.d).length>0||ob(S.soldadura.d).length>0||L.length>0||Object.keys(alin0()).length>0,rows:[['Soldadura sin inspección (VT)',L.filter(x=>x[0]==='Soldadura (VT)').length],['Soportes sin inspección',L.filter(x=>x[0]==='Soportes').length],['Alineación y paquetes por liberar',L.filter(x=>x[0]==='Alineación'||x[0]==='Paquete').length]]};r.rev=so.length}catch(e){r.cal={ok:false,rows:[]};r.rev=0}
  return r}
 function alertas(d){const S=Suite,C=S.cambios,o=[];if(!C.ev.length)return null;
  try{o.push(['Alineación a reevaluar',C.alertas(d.alin.T||{}).length,'../index.html'])}catch(e){}
@@ -79,15 +80,14 @@ function home(){const d=datos(),A=alertas(d),C=Suite.cambios;
  else a='<div class="al'+(A.length?' on':'')+'"><div class="t"><b>Cambios de ingeniería</b><a href="#ncd">Ver detalle</a></div>'+(A.length?'<div>'+A.map(x=>'<a class="ch" href="'+x[2]+'"><b>'+x[1]+'</b> '+E(x[0])+'</a>').join('')+'</div>':'<div class="mu">Sin isométricos por revisar por NCD. '+E(C.info||'')+'</div>')+'</div>';
  $('home').innerHTML='<form class="sr" id="sf"><input id="sq" placeholder="Consultar isométrico · ej. AP-334065-01" autocomplete="off" enterkeyhint="search"><button class="p">Consultar</button></form>'+a+
  '<div class="tg">'+
- tile('../index.html','Alineación','Evaluación y programa de isométricos',d.alin.rows.map(r=>rw(r[0],r[1],'',d.alin.ok)).join(''),d.alin.info?'Avance al '+d.alin.info:'',d.alin.ok,'Abrir app')+
- tile('#construccion','Construcción','Montaje, soportes y soldadura: dónde hay oportunidad',rw('Montaje · isométricos en oportunidad',d.mon.n,d.mon.f,d.mon.ok)+rw('Soportes · listos para instalar',d.sop.n,d.sop.f,d.sop.ok)+rw('Soldadura · de sitio por soldar, ya montados',d.sol.n,d.sol.f,d.sol.ok)+rw('Avance por revisar',d.rev||0,'',d.mon.ok),'',d.mon.ok||d.sop.ok||d.sol.ok,'Abrir')+
- tile('#pruebas','Pruebas hidrostáticas','Paquetes y qué les falta',d.pru.rows.map(r=>rw(r[0],r[1],'',d.pru.ok)).join(''),d.pru.f?'Datos al '+d.pru.f:'',d.pru.ok,'Abrir')+
+ tile('#construccion','Construcción','Montaje, soportes y soldadura: dónde hay oportunidad',rw('Ruta · listos para verificar alineación',(d.rut||{}).n||0,'',(d.rut||{}).ok)+rw('Alineación · por trabajar',(d.alin.rows[0]||[0,0])[1],d.alin.info,d.alin.ok)+rw('Montaje · isométricos en oportunidad',d.mon.n,d.mon.f,d.mon.ok)+rw('Soportes · listos para instalar',d.sop.n,d.sop.f,d.sop.ok)+rw('Soldadura · de sitio por soldar, ya montados',d.sol.n,d.sol.f,d.sol.ok)+rw('Avance por revisar',d.rev||0,'',d.mon.ok),'',d.mon.ok||d.sop.ok||d.sol.ok||(d.rut||{}).ok||d.alin.ok,'Abrir')+
+ tile('#pruebas','Terminación mecánica','Pruebas hidrostáticas: paquetes y qué les falta',d.pru.rows.map(r=>rw(r[0],r[1],'',d.pru.ok)).join(''),d.pru.f?'Datos al '+d.pru.f:'',d.pru.ok,'Abrir')+
  tile('#calidad','Calidad','Lo que Construcción concluyó y Calidad debe liberar',d.cal.rows.map(r=>rw(r[0],r[1],'',d.cal.ok)).join(''),'',d.cal.ok,'Abrir')+'</div>';
  $('sf').onsubmit=e=>{e.preventDefault();const v=$('sq').value.trim();if(v)location.hash='#consulta/'+encodeURIComponent(Suite.cruce(v)||v.toUpperCase())}}
 function pantalla(r,p,el){
- if(r==='construccion'){const T=[['montaje','Montaje'],['soportes','Soportes'],['soldadura','Soldadura'],['revision','Avance por revisar']],t=T.some(x=>x[0]===p)?p:'montaje';
-  el.innerHTML='<div class="tabs">'+T.map(x=>'<a href="#construccion/'+x[0]+'" class="'+(x[0]===t?'on':'')+'">'+x[1]+'</a>').join('')+'</div><div id="cv"></div>';if(t==='revision'){const C=Suite.calidad,cv=el.querySelector('#cv');if(C)C.revisar(cv);else cv.innerHTML='<div class="c er">Falta el archivo <b>suite/calidad.js</b> en el sitio o el navegador tiene una versión anterior.</div>'}else Mo(t).vista(el.querySelector('#cv'));return'Construcción'}
- if(r==='pruebas'){Mo('paquetes').vista(el);return'Pruebas hidrostáticas'}
+ if(r==='construccion'){const T=[['ruta','Ruta'],['montaje','Montaje'],['soportes','Soportes'],['soldadura','Soldadura'],['revision','Avance por revisar']],t=T.some(x=>x[0]===p)?p:'ruta';
+  el.innerHTML='<div class="tabs">'+T.map(x=>'<a href="#construccion/'+x[0]+'" class="'+(x[0]===t?'on':'')+'">'+x[1]+'</a>').join('')+'</div><div id="cv"></div>';if(t==='ruta'){const cv=el.querySelector('#cv');if(Suite.ruta)Suite.ruta.vista(cv);else cv.innerHTML='<div class="c er">Falta el archivo <b>suite/ruta.js</b> en el sitio o el navegador tiene una versión anterior.</div>'}else if(t==='revision'){const C=Suite.calidad,cv=el.querySelector('#cv');if(C)C.revisar(cv);else cv.innerHTML='<div class="c er">Falta el archivo <b>suite/calidad.js</b> en el sitio o el navegador tiene una versión anterior.</div>'}else Mo(t).vista(el.querySelector('#cv'));return'Construcción'}
+ if(r==='pruebas'){Mo('paquetes').vista(el);return'Terminación mecánica'}
  if(r==='calidad'){if(!Suite.calidad){el.innerHTML='<div class="c er">Falta el archivo <b>suite/calidad.js</b> en el sitio o el navegador tiene una versión anterior. Súbelo al repositorio, sube también sw.js y recarga con Ctrl+Shift+R.</div>';return'Calidad'}Suite.calidad.t=['pend','paq','sob'].includes(p)?p:'pend';Mo('calidad').vista(el);return'Calidad'}
  if(r==='ncd'){Mo('cambios').vista(el);return'Cambios de ingeniería'}
  if(r==='usuarios'){Mo('usuarios').vista(el);return'Usuarios'}
