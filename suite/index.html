@@ -28,7 +28,7 @@ td{font-family:Consolas,monospace}
 .sr input:focus{outline:1px solid var(--ac);border-color:var(--ac)}
 .al{background:var(--s);border:1px solid var(--bd);border-left:4px solid var(--ok);padding:12px 14px;margin-bottom:14px}.al.on{border-left-color:var(--er)}
 .al .t{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}.al .t b{font-size:13px;text-transform:uppercase;letter-spacing:.04em}
-.al a{color:var(--tx);font-weight:700}a.dav{display:block;text-decoration:none;color:var(--tx)}a.dav .t span{font-weight:700;font-size:12px}
+.al a{color:var(--tx);font-weight:700}
 .ch{display:inline-flex;gap:6px;align-items:baseline;margin:8px 8px 0 0;padding:6px 10px;border:1px solid var(--er);color:var(--tx);text-decoration:none;font-size:12px}.ch b{font:800 15px Consolas,monospace;color:var(--er)}
 .tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
 .tl{display:flex;flex-direction:column;padding:18px;background:var(--s);border:1px solid var(--bd);border-top:3px solid var(--ac);color:var(--tx);text-decoration:none;transition:background .15s}
@@ -44,15 +44,13 @@ td{font-family:Consolas,monospace}
 ::view-transition-group(root){animation-duration:.18s}
 @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 </style></head><body>
-<header><div class="hd" style="flex:1"><a id="bk" class="bk" href="#" style="display:none">← Suite</a><h1 id="tt">Suite de supervisión</h1></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div id="dchip"></div><div id="us"></div><button id="th">Modo Sol</button></div></header>
+<header><div class="hd" style="flex:1"><a id="bk" class="bk" href="#" style="display:none">← Suite</a><h1 id="tt">Suite de supervisión</h1></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div id="us"></div><button id="th">Cambiar tema</button></div></header>
 <main><div id="home"></div><div id="v"></div></main>
-<script src="../xlsx.full.min.js"></script><script src="core.js"></script><script src="cambios.js"></script><script src="montaje.js"></script><script src="soportes.js"></script><script src="soldadura.js"></script><script src="paquetes.js"></script><script src="consulta.js"></script><script src="calidad.js"></script><script src="ruta.js"></script><script src="datos.js"></script><script src="acceso.js"></script>
+<script src="../xlsx.full.min.js"></script><script src="core.js"></script><script src="cambios.js"></script><script src="montaje.js"></script><script src="soportes.js"></script><script src="soldadura.js"></script><script src="paquetes.js"></script><script src="consulta.js"></script><script src="calidad.js"></script><script src="ruta.js"></script><script src="acceso.js"></script>
 <script>
-const $=i=>document.getElementById(i),E=Suite.esc,Mo=m=>Suite.mods.find(x=>x.id===m);
+const $=i=>document.getElementById(i),E=Suite.esc,Mo=m=>Suite.mods.find(x=>x.id===m)||{id:m,vista:el=>{el.innerHTML='<div class="c er">El módulo «'+m+'» no se cargó. Revisa que suite/'+m+'.js exista y no tenga errores (F12 → Console), y recarga con Ctrl+Shift+R.</div>'},resumen:()=>''};
 try{document.documentElement.dataset.theme=localStorage.getItem('evalAlin1_theme')||'dark'}catch(e){}
-/* Mismo botón de tema que en Alineación: dice a qué modo cambia */
-const thTxt=()=>{$('th').textContent=document.documentElement.dataset.theme==='light'?'Modo Sombra':'Modo Sol'};thTxt();
-$('th').onclick=()=>{const t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('evalAlin1_theme',t)}catch(e){}thTxt()};
+$('th').onclick=()=>{const t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('evalAlin1_theme',t)}catch(e){}};
 const fch=t=>((String(t||'').match(/(\d{4}-\d{2}-\d{2})/)||[])[1])||'',ob=o=>o&&Object.keys(o).length?Object.values(o):[];
 /* Titulares: cada cifra sale de los datos ya cargados en cada módulo; si falta el dato se muestra "sin datos" */
 const alin0=()=>{try{return JSON.parse(localStorage.getItem('evalAlin1'))||{}}catch(e){return{}}};
@@ -76,24 +74,21 @@ function alertas(d){const S=Suite,C=S.cambios,o=[];if(!C.ev.length)return null;
  try{const F={};ob(S.soldadura.d).forEach(x=>{if(x.last)F[S.cruce(x.iso)||x.iso]=x.last});o.push(['Soldadura',C.alertasMod('soldadura',F).length,'#construccion/soldadura'])}catch(e){}
  o.push(['Paquetes con NCD posterior a la prueba',d.pru.ncp||0,'#pruebas']);return o.filter(x=>x[1]>0)}
 const rw=(l,v,f,ok)=>'<div class="rw"><span>'+E(l)+(f?'<small>datos al '+E(f)+'</small>':'')+'</span><b'+(ok&&v?'':' class="z"')+'>'+(ok?v:'—')+'</b></div>';
-const tile=(h,n,desc,rows,info,ok,cta)=>'<a class="tl" href="'+h+'"><h2>'+E(n)+'</h2><p>'+E(desc)+'</p>'+rows+(ok?'':'<div class="nd">Sin datos cargados: cárgalos en Datos.</div>')+(info?'<div class="nd">'+E(info)+'</div>':'')+'<div class="go">'+cta+' →</div></a>';
+const tile=(h,n,desc,rows,info,ok,cta)=>'<a class="tl" href="'+h+'"><h2>'+E(n)+'</h2><p>'+E(desc)+'</p>'+rows+(ok?'':'<div class="nd">Sin datos cargados. Entra y carga el archivo.</div>')+(info?'<div class="nd">'+E(info)+'</div>':'')+'<div class="go">'+cta+' →</div></a>';
 function home(){const d=datos(),A=alertas(d),C=Suite.cambios;
- let a;if(A===null)a='<div class="al"><div class="t"><b>Cambios de ingeniería</b><a href="#datos">Cargar bitácora en Datos</a></div><div class="mu">Sin bitácora cargada: los avisos de reevaluación no funcionan.</div></div>';
+ let a;if(A===null)a='<div class="al"><div class="t"><b>Cambios de ingeniería</b><a href="#ncd">Cargar bitácora NCD</a></div><div class="mu">Sin bitácora cargada: los avisos de reevaluación no funcionan.</div></div>';
  else a='<div class="al'+(A.length?' on':'')+'"><div class="t"><b>Cambios de ingeniería</b><a href="#ncd">Ver detalle</a></div>'+(A.length?'<div>'+A.map(x=>'<a class="ch" href="'+x[2]+'"><b>'+x[1]+'</b> '+E(x[0])+'</a>').join('')+'</div>':'<div class="mu">Sin isométricos por revisar por NCD. '+E(C.info||'')+'</div>')+'</div>';
- $('home').innerHTML='<div id="dav"></div><form class="sr" id="sf"><input id="sq" placeholder="Consultar isométrico · ej. AP-334065-01" autocomplete="off" enterkeyhint="search"><button class="p">Consultar</button></form>'+a+
+ $('home').innerHTML='<form class="sr" id="sf"><input id="sq" placeholder="Consultar isométrico · ej. AP-334065-01" autocomplete="off" enterkeyhint="search"><button class="p">Consultar</button></form>'+a+
  '<div class="tg">'+
  tile('#construccion','Construcción','Montaje, soportes y soldadura: dónde hay oportunidad',rw('Ruta · listos para verificar alineación',(d.rut||{}).n||0,'',(d.rut||{}).ok)+rw('Alineación · por trabajar',(d.alin.rows[0]||[0,0])[1],d.alin.info,d.alin.ok)+rw('Montaje · isométricos en oportunidad',d.mon.n,d.mon.f,d.mon.ok)+rw('Soportes · listos para instalar',d.sop.n,d.sop.f,d.sop.ok)+rw('Soldadura · de sitio por soldar, ya montados',d.sol.n,d.sol.f,d.sol.ok)+rw('Avance por revisar',d.rev||0,'',d.mon.ok),'',d.mon.ok||d.sop.ok||d.sol.ok||(d.rut||{}).ok||d.alin.ok,'Abrir')+
  tile('#pruebas','Terminación mecánica','Pruebas hidrostáticas: paquetes y qué les falta',d.pru.rows.map(r=>rw(r[0],r[1],'',d.pru.ok)).join(''),d.pru.f?'Datos al '+d.pru.f:'',d.pru.ok,'Abrir')+
  tile('#calidad','Calidad','Lo que Construcción concluyó y Calidad debe liberar',d.cal.rows.map(r=>rw(r[0],r[1],'',d.cal.ok)).join(''),'',d.cal.ok,'Abrir')+'</div>';
- Suite.datos.estado().then(L=>{const m=L.filter(s=>s.est==='no'||s.est==='er'||s.est==='wa'),el=$('dav');if(!el||!m.length)return;
-  el.innerHTML='<a class="al on dav" href="#datos"><div class="t"><b>Datos por actualizar</b><span>Ir a Datos →</span></div><div class="mu">'+m.map(s=>E(s.x.nom)+' ('+(s.est==='no'?'sin cargar':s.d===1?'de ayer':'de hace '+s.d+' días')+')').join(' · ')+'</div></a>'});
  $('sf').onsubmit=e=>{e.preventDefault();const v=$('sq').value.trim();if(v)location.hash='#consulta/'+encodeURIComponent(Suite.cruce(v)||v.toUpperCase())}}
 function pantalla(r,p,el){
  if(r==='construccion'){const T=[['programa','Programa'],['ruta','Ruta'],['montaje','Montaje'],['soportes','Soportes'],['soldadura','Soldadura'],['revision','Por revisar']],t=T.some(x=>x[0]===p)?p:'programa';
   el.innerHTML='<div class="tabs">'+T.map(x=>'<a href="'+(x[0]==='alin'?'../index.html':'#construccion/'+x[0])+'" class="'+(x[0]===t?'on':'')+'">'+x[1]+'</a>').join('')+'</div><div id="cv"></div>';if(t==='ruta'){const cv=el.querySelector('#cv');if(Suite.ruta)Suite.ruta.vista(cv);else cv.innerHTML='<div class="c er">Falta el archivo <b>suite/ruta.js</b> en el sitio o el navegador tiene una versión anterior.</div>'}else if(t==='programa'){const cv=el.querySelector('#cv');if(Suite.ruta&&Suite.ruta.vistaPrograma)Suite.ruta.vistaPrograma(cv);else cv.innerHTML='<div class="c er">Falta el archivo <b>suite/ruta.js</b> (versión nueva) en el sitio o el navegador tiene una versión anterior.</div>'}else if(t==='revision'){const C=Suite.calidad,cv=el.querySelector('#cv');if(C)C.revisar(cv);else cv.innerHTML='<div class="c er">Falta el archivo <b>suite/calidad.js</b> en el sitio o el navegador tiene una versión anterior.</div>'}else Mo(t).vista(el.querySelector('#cv'));return'Construcción'}
  if(r==='pruebas'){Mo('paquetes').vista(el);return'Terminación mecánica'}
  if(r==='calidad'){if(!Suite.calidad){el.innerHTML='<div class="c er">Falta el archivo <b>suite/calidad.js</b> en el sitio o el navegador tiene una versión anterior. Súbelo al repositorio, sube también sw.js y recarga con Ctrl+Shift+R.</div>';return'Calidad'}Suite.calidad.t=['pend','paq','sob'].includes(p)?p:'pend';Mo('calidad').vista(el);return'Calidad'}
- if(r==='datos'){Suite.datos.vista(el);return'Datos'}
  if(r==='ncd'){Mo('cambios').vista(el);return'Cambios de ingeniería'}
  if(r==='usuarios'){Mo('usuarios').vista(el);return'Usuarios'}
  if(r==='bitacora'){Mo('bitacora').vista(el);return'Bitácora'}
@@ -103,9 +98,11 @@ function render(){const h=(location.hash||'').slice(1).split('/'),el=$('v');el.i
  try{t=pantalla(h[0],h[1],el)}catch(e){el.innerHTML='<div class="c er">No se pudo abrir esta sección: '+E(e.message)+'</div>';t='Error'}
  $('bk').style.display=t?'inline-flex':'none';$('home').style.display=t?'none':'block';el.style.display=t?'block':'none';
  $('tt').textContent=t||'Suite de supervisión';document.title=t?t+' · Suite':'Suite de supervisión';
- if(!t)home();Suite.datos.chip($('dchip'));window.scrollTo(0,0)}
+ if(!t)home();window.scrollTo(0,0)}
 const nav=()=>document.startViewTransition?document.startViewTransition(render):render();
 addEventListener('hashchange',nav);
-/* Los permisos por rol para cargar archivos base los revisa la pantalla Datos (suite/datos.js) */
+/* Los permisos por rol impiden cargar archivos base a quien no tiene ese permiso (solo si hay una sesión iniciada) */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#nb'),U=Suite.usr,u=U.actual();
+ if(b&&u&&!U.puede('cargar')){e.stopPropagation();e.preventDefault();alert('Tu rol ('+U.roles[u.rol]+') no puede cargar archivos base.')}},true);
 Suite.acceso.iniciar().then(()=>Promise.all(Suite.mods.filter(m=>m.cargar).map(m=>m.cargar()))).then(render);
 </script></body></html>
