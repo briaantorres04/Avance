@@ -17,7 +17,7 @@ W.fila=(st,r)=>{
  /* Universo = todas las juntas del FR; soldada = tiene fecha de fabricación; sin VT = soldada sin resultado de inspección visual */
  t.tot++;if(fw)t.fw++;if(sold){t.sold++;if(fw)t.fws++;if(sv)t.sv++;if(vt)t.vt++;if(f>t.last)t.last=f}if(rej)t.rej++;if(+r[I.rp]>0)t.rep++;
  const pk=I.pk>=0&&r[I.pk]?String(r[I.pk]).trim():'';if(pk){const q=p[pk]=p[pk]||{n:0,sold:0,fw:0,fws:0,sv:0,vt:0,rej:0};q.n++;if(fw)q.fw++;if(sold){q.sold++;if(fw)q.fws++;if(sv)q.sv++;if(vt)q.vt++}if(rej)q.rej++}
- const wl=sold&&I.w>=0?String(r[I.w]||'').trim().toUpperCase():'';if(wl&&wl!=='N/A'){const x=w[wl]=w[wl]||{n:0,rej:0};x.n++;if(rej)x.rej++}};
+ const wl=sold&&I.w>=0?String(r[I.w]||'').trim().toUpperCase():'';if(wl&&wl!=='N/A'){const x=w[wl]=w[wl]||{n:0,rej:0,ds:{}};x.n++;if(f)(x.ds=x.ds||{})[f]=1;if(rej)x.rej++}};
 /* Hoja de Excel (modo denso o normal) */
 W.hoja=(ws,st)=>{st.n=0;const D=Array.isArray(ws)?ws:ws['!data'];
  if(D){for(let i=0;i<D.length;i++){if(!st.I&&st.n>=40)break;const x=D[i];W.fila(st,x?x.map(c=>c?c.v:null):[])}}
@@ -58,7 +58,8 @@ W.vista=el=>{const L=Object.values(W.d),T=f=>L.reduce((a,x)=>a+x[f],0),F={};Obje
  S.tabla('Por paquete de prueba (Package Number del FR)',['Paquete','#Juntas','#Soldadas','% soldado','#Sitio por soldar','#Sin VT','#Con rechazo'],Object.keys(W.p).sort().map(k=>{const q=W.p[k];return[k,q.n,q.sold,S.mb(pn(q.sold,q.n),'var(--ok)'),q.fw-q.fws,q.sv,q.rej]}),500)+
  S.tabla('Oportunidad de soldadura: isométrico 100 % montado con juntas de sitio por soldar',['Isométrico','Unidad','#De sitio por soldar','#Por soldar','% soldado'],op.map(x=>[x.iso,mo(x).un,x.fw-x.fws,x.tot-x.sold,S.mb(pn(x.sold,x.tot),'var(--ok)')]))+
  S.tabla('Isométricos con juntas de sitio por soldar (montados o no)',['Isométrico','#Juntas','#Soldadas','#De sitio por soldar','#Por soldar'],cp.map(x=>[x.iso,x.tot,x.sold,x.fw-x.fws,x.tot-x.sold]))+
- S.tabla('Por soldador (top 30, juntas soldadas)',['Soldador','#Juntas','#Con rechazo','% rechazo'],Object.keys(W.w).sort((a,b)=>W.w[b].n-W.w[a].n).slice(0,30).map(k=>[k,W.w[k].n,W.w[k].rej,S.mb(pn(W.w[k].rej,W.w[k].n),'var(--er)')]),30)+
+ S.tabla('Isométricos con rechazo',['Isométrico','Planta','#Rechazos','#Juntas','#Soldadas','Última junta'],L.filter(x=>x.rej>0).sort((a,b)=>b.rej-a.rej).map(x=>[x.iso,((mo(x)||{}).pl)||((String(x.iso).match(/-(\d{3})-/)||[])[1])||'—',x.rej,x.tot,x.sold,x.last||'—']),200,L.some(x=>x.rej>0)?'':'Sin rechazos en el reporte cargado.')+
+ S.tabla('Rendimiento por soldador (top 30, juntas soldadas)',['Soldador','#Juntas','#Días con producción','#Juntas por día','#Con rechazo','% rechazo'],Object.keys(W.w).sort((a,b)=>W.w[b].n-W.w[a].n).slice(0,30).map(k=>{const q=W.w[k],dd=q.ds?Object.keys(q.ds).length:0;return[k,q.n,dd||'—',dd?Math.round(10*q.n/dd)/10:'—',q.rej,S.mb(pn(q.rej,q.n),'var(--er)')]}),30,Object.values(W.w).some(q=>q.ds)?'Días con producción = días distintos con juntas soldadas por ese soldador. Juntas por día = juntas / esos días.':'Vuelve a cargar el reporte FR para calcular los días con producción.')+
  S.tabla('Juntas anteriores a una NCD aprobada · revisar',['Isométrico','Última junta','Última NCD','Emisión','Cambio','#NCD'],A.map(x=>[W.d[x[0]].iso,...x.slice(1)]))+'</div>':(W.info?'<div class="c mu">Datos de una versión anterior: vuelve a cargar el reporte FR.</div>':''));
  const nf=el.querySelector('#nf');if(nf)nf.accept='.xlsx,.xlsm,.xls,.csv';
  S.ligar(el,W.importar,W.vista)};
