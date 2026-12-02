@@ -1,0 +1,144 @@
+/* DATOS · CENTRO ÚNICO DE CARGA DE ARCHIVOS BASE
+   Cada archivo se carga una sola vez aquí y alimenta a todos los módulos que lo usan.
+   Lo usan la suite (pantalla #datos) y la app de alineación (indicador del encabezado).
+   El estado de cada fuente se lee directo del almacenamiento, así funciona aunque el módulo no esté abierto. */
+(function(g){const S=g.Suite,E=S.esc,D=S.datos={};
+const fch=t=>((String(t||'').match(/(\d{4}-\d{2}-\d{2})/)||[])[1])||'';
+const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const dias=f=>f?Math.max(0,Math.round((new Date(S.hoy()+'T00:00')-new Date(f+'T00:00'))/864e5)):null;
+
+/* ===== Lectura del avance de montaje para la app de alineación (antes vivía en index.html) =====
+   Elegible = todos sus spools con fecha de montaje, sin fecha de alineación y más de 6 m. */
+const has=v=>v!=null&&String(v).trim()!=='';
+const ISO=x=>x instanceof Date?x.toISOString().slice(0,10):typeof x==='number'?new Date(Math.round((x-25569)*864e5)).toISOString().slice(0,10):String(x).slice(0,10);
+D.alinAvance=(w,name)=>{
+ const sn=w.SheetNames.find(n=>/alineaci/i.test(n))||w.SheetNames[0];
+ const A=XLSX.utils.sheet_to_json(w.Sheets[sn],{header:1,raw:true,defval:null}),hi=A.findIndex(r=>r&&r.includes('Isometrico')&&r.includes('Fecha de Montaje'));
+ if(hi<0)throw new Error('No encontré las columnas Isometrico y Fecha de Montaje (hoja Alineacion).');
+ const falt=['Isometrico','Planta','Unidad','Mts','Prioridad Base Iso','Fecha de Montaje','Fecha Alineacion'].filter(n=>A[hi].indexOf(n)<0);
+ if(falt.length)throw new Error('Al avance le faltan estas columnas: '+falt.join(', ')+'. No se cargó nada para no generar una lista incorrecta.');
+ const c=n=>A[hi].indexOf(n),ci={k:c('Iso - Cruce'),i:c('Isometrico'),p:c('Planta'),u:c('Unidad'),m:c('Mts'),r:c('Prioridad Base Iso'),fm:c('Fecha de Montaje'),fa:c('Fecha Alineacion')},T={};
+ for(const r of A.slice(hi+1)){const k=r[ci.i];if(!has(k))continue;
+  const t=T[k]||(T[k]={cr:ci.k>=0?r[ci.k]:'',n:0,m:0,a:0,mt:0,fm:'',pl:r[ci.p],un:String(r[ci.u]),pr:r[ci.r]});
+  t.n++;if(has(r[ci.fm])){t.m++;const d=ISO(r[ci.fm]);if(d>t.fm)t.fm=d}if(has(r[ci.fa]))t.a++;if(typeof r[ci.m]==='number')t.mt+=r[ci.m]}
+ const L=Object.keys(T).filter(k=>T[k].n===T[k].m&&T[k].a===0&&T[k].mt>6).map(k=>({iso:k,cr:T[k].cr,pl:T[k].pl,un:T[k].un,pr:T[k].pr,sp:T[k].n,mt:Math.round(T[k].mt*10)/10,fm:T[k].fm})).sort((x,y)=>(x.pr+x.fm+x.iso).localeCompare(y.pr+y.fm+y.iso));
+ const info='Avance: '+name+' · cargado el '+S.hoy();
+ localStorage.setItem('evalAlin1d',JSON.stringify(L));localStorage.setItem('evalAlin1i',info);
+ let Ev={};try{Ev=JSON.parse(localStorage.getItem('evalAlin1'))||{}}catch(e){}
+ const fuera=Object.keys(Ev).filter(k=>!L.some(r=>r.iso===k)).length;
+ return L.length+' isométricos elegibles para alineación'+(fuera?' · '+fuera+' evaluaciones ya no aplican (se conservan en el Excel de respaldo)':'');
+};
+
+/* ===== Checklist de soportes (CSV) para alineación y el módulo Soportes (antes vivía en index.html) ===== */
+const csv=t=>{const R=[];let r=[],f='',q=false;t=t.replace(/^﻿/,'');for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);f='';R.push(r);r=[]}else f+=c}if(f||r.length){r.push(f);R.push(r)}return R};
+D.soportesCsv=async(t,name)=>{const R=csv(t),H=R[0]||[],ix=n=>H.indexOf(n);
+ if(ix('Isometrico')<0||ix('Soporte')<0||ix('Estado')<0)throw new Error('No es el CSV del checklist de soportes (faltan las columnas Isometrico, Soporte y Estado).');
+ const faltO=['Descripcion','Cantidad completada','Cantidad total','Responsable','Fecha liberacion','Observaciones','Ultima actualizacion'].filter(n=>ix(n)<0);
+ if(faltO.length&&!confirm('Al checklist le faltan columnas: '+faltO.join(', ')+'.\n\nLos soportes pueden verse con datos incompletos. ¿Cargar de todos modos?'))throw new Error('Carga cancelada.');
+ const o={};for(const r of R.slice(1)){const i=r[ix('Isometrico')];if(!i)continue;const ob=r[ix('Observaciones')]||'';
+  (o[i]=o[i]||[]).push([r[ix('Soporte')],r[ix('Descripcion')],r[ix('Estado')],+r[ix('Cantidad completada')]||0,+r[ix('Cantidad total')]||1,r[ix('Responsable')],r[ix('Fecha liberacion')],(ob.match(/Recibido:\s*(\d{4}-\d{2}-\d{2})/)||[])[1]||'',(ob.match(/Sem\. programada:\s*(\S+)/)||[])[1]||'',ob.replace(/\|?\s*Sem\. programada:\s*\S+/,'').replace(/\|?\s*Recibido:\s*\S+/,'').replace(/^[\s|]+|[\s|]+$/g,'').slice(0,600),!r[ix('Ultima actualizacion')],r[ix('Ultima actualizacion')]||'',r[ix('Tiene foto')]||''])}
+ const info='Checklist: '+name+' · cargado el '+S.hoy();
+ /* nuevo:true avisa a la app de alineación que, al abrirse, descarte los cambios locales que el checklist ya trae */
+ await S.db('s','sp',{d:o,i:info,nuevo:true},'alinSop');
+ if(S.soportes&&S.soportes.set)S.soportes.set(o,info);
+ return Object.values(o).reduce((a,b)=>a+b.length,0)+' soportes de '+Object.keys(o).length+' isométricos';
+};
+
+/* ===== Fuentes: qué archivo es, qué alimenta, cómo se reconoce y cómo se carga ===== */
+const lee=async(k,n)=>{try{return await S.db('g',k,null,n)}catch(e){return null}};
+D.fuentes=[
+ {id:'avance',nom:'Avance de montaje',arch:'Excel · hoja Alineacion · columnas Isometrico, Fecha de Montaje, Fecha Alineacion, Mts',alim:['Alineación','Montaje','Ruta','Paquetes'],vence:1,
+  info:async()=>{const v=await lee('montaje');return(v&&v.info)||ls('evalAlin1i')||''},
+  reconoce:x=>x.xl&&x.filas.some(r=>r.includes('Isometrico')&&r.includes('Fecha de Montaje')),
+  cargar:async f=>{const wb=await S.xl(f),m=D.alinAvance(wb,f.name);if(S.montaje&&S.montaje.desdeLibro)await S.montaje.desdeLibro(wb,f.name);return m}},
+ {id:'soportes',nom:'Checklist de soportes',arch:'CSV exportado del checklist · columnas Isometrico, Soporte, Estado, Observaciones',alim:['Alineación','Soportes','Calidad','Paquetes'],vence:1,
+  info:async()=>{const v=await lee('sp','alinSop');return(v&&v.i)||''},
+  reconoce:x=>x.csv&&/(^|,)"?Isometrico"?(,|$)/.test(x.cab)&&/(^|,)"?Soporte"?(,|$)/.test(x.cab)&&/(^|,)"?Estado"?(,|$)/.test(x.cab),
+  cargar:async f=>D.soportesCsv(await f.text(),f.name)},
+ {id:'soldadura',nom:'Reporte FR de soldadura',arch:'Excel o CSV de Weld Console · columna Drawing No',alim:['Soldadura','Calidad','Ruta','Paquetes'],vence:2,
+  info:async()=>{const v=await lee('soldadura');return(v&&v.info)||''},
+  reconoce:x=>(x.csv&&/drawing\s*(no|number)/i.test(x.cab))||(x.xl&&x.filas.some(r=>r.some(c=>/^drawing\s*(no|number)/i.test(S.norm(c))))),
+  cargar:async f=>{await S.soldadura.importar(f);return Object.keys(S.soldadura.d).length+' isométricos con juntas reportadas'}},
+ {id:'paquetes',nom:'Paquetes de prueba liberados',arch:'Excel · hojas PAQUETE GENERAL (CIRCUITO) e ISOMETRICOS X PAQUETE (Paquete de Prueba)',alim:['Terminación mecánica','Calidad'],vence:3,
+  info:async()=>{const v=await lee('paquetes');return(v&&v.info)||''},
+  reconoce:x=>x.xl&&x.filas.some(r=>r.some(c=>S.norm(c).toLowerCase()==='circuito'))&&x.filas.some(r=>r.some(c=>S.norm(c).toLowerCase()==='paquete de prueba')),
+  cargar:async f=>{await S.paquetes.importar(f);return S.paquetes.pk.length+' paquetes'}},
+ {id:'ncd',nom:'Bitácora de NCD',arch:'Excel · columnas No. SCDS/NCD, Documentos afectados, Fecha de Emisión',alim:['Avisos de reevaluación en toda la suite'],vence:7,
+  info:async()=>{const v=await lee('ncd');return(v&&v.info)||''},
+  reconoce:x=>x.xl&&x.filas.some(r=>r.some(c=>c&&S.norm(c).toLowerCase().includes('scds/ncd'))),
+  cargar:async f=>(await S.cambios.importar(f))+' renglones de NCD'},
+ {id:'matman',nom:'MatMan · disponibilidad en almacén',arch:'Extracto de MatMan · isométrico, tipo de soporte y piezas disponibles',alim:['Alineación (material primero)','Soportes'],prox:true}
+];
+
+/* Estado de cada fuente: ok (al día), wa (por actualizar pronto), er (vieja), no (sin cargar) */
+D.estado=async()=>Promise.all(D.fuentes.map(async x=>{
+ if(x.prox)return{x,est:'prox'};
+ const info=await x.info(),f=fch(info),d=dias(f);
+ return{x,info,f,d,est:!info?'no':d==null?'wa':d<=x.vence?'ok':d<=x.vence*2?'wa':'er'}}));
+const ET={ok:['Al día','var(--ok)'],wa:['Por actualizar','var(--wa)'],er:['Desactualizado','var(--er)'],no:['Sin cargar','var(--er)'],prox:['Próximamente','var(--mu)']};
+const cuando=s=>s.d==null?'':s.d===0?'hoy':s.d===1?'ayer':'hace '+s.d+' días';
+
+/* Indicador para encabezados: punto de color + resumen; enlaza a la pantalla Datos */
+D.chip=async(el,href)=>{if(!el)return;const L=(await D.estado()).filter(s=>s.est!=='prox'),mal=L.filter(s=>s.est!=='ok');
+ const c=L.some(s=>s.est==='er'||s.est==='no')?'var(--er)':mal.length?'var(--wa)':'var(--ok)';
+ el.innerHTML='<a class="dchip" href="'+(href||'#datos')+'" title="'+E(L.map(s=>s.x.nom+': '+ET[s.est][0]+(s.d!=null?' ('+cuando(s)+')':'')).join('\n'))+'"><i style="background:'+c+'"></i>Datos'+(mal.length?' · '+mal.length+' por actualizar':' al día')+'</a>'};
+
+/* Reconocimiento por contenido: lee solo el encabezado (CSV) o las primeras 40 filas de cada hoja (Excel) */
+D.mirar=async f=>{
+ if(/\.csv$/i.test(f.name)){const t=await f.slice(0,8192).text();return{csv:true,cab:(t.replace(/^﻿/,'').split(/\r?\n/)[0]||'')}}
+ const wb=XLSX.read(await f.arrayBuffer(),{type:'array',sheetRows:40});
+ return{xl:true,filas:wb.SheetNames.flatMap(n=>S.filas(wb.Sheets[n]).map(r=>r.map(c=>c==null?'':c)))}};
+D.reconocer=async f=>{const x=await D.mirar(f);return D.fuentes.find(s=>!s.prox&&s.reconoce(x))||null};
+
+const permitido=()=>{const U=S.usr,u=U&&U.actual&&U.actual();return!(u&&!U.puede('cargar'))};
+const log=[];
+async function procesar(files,forzar,el){
+ if(!permitido()){alert('Tu rol no puede cargar archivos base.');return}
+ for(const f of files){const t0=Date.now();let s=null;
+  try{s=forzar||await D.reconocer(f);
+   if(!s){log.unshift({ok:false,f:f.name,m:'No reconocí este archivo. Revisa en la tabla qué columnas espera cada fuente.'});continue}
+   if(forzar&&!s.reconoce(await D.mirar(f)))throw new Error('Este archivo no parece ser «'+s.nom+'». Se espera: '+s.arch+'.');
+   pintar(el,'Leyendo '+f.name+' como «'+s.nom+'»…');await new Promise(r=>setTimeout(r,40));
+   const m=await s.cargar(f);
+   log.unshift({ok:true,f:f.name,s:s.nom,m,t:((Date.now()-t0)/1000).toFixed(1)});
+   try{S.evento&&S.evento({mod:'datos',tipo:'carga de archivo',texto:s.nom+': '+f.name+' · '+m})}catch(e){}
+  }catch(e){log.unshift({ok:false,f:f.name,s:s&&s.nom,m:e.message||'No se pudo leer el archivo.'})}}
+ await pintar(el)}
+
+async function pintar(el,ocupado){
+ const L=await D.estado(),pend=L.filter(s=>s.est!=='ok'&&s.est!=='prox').length,puede=permitido();
+ el.innerHTML='<div class="ui dat">'+
+ '<div class="c"><b>Archivos base</b><div class="mu" style="margin-top:2px">Cada archivo se carga una sola vez aquí y alimenta a todos los módulos que lo usan. Los datos se guardan en este dispositivo y funcionan sin conexión.</div>'+
+ (puede?'<div class="drop" id="dz"><div><b>Arrastra aquí los archivos</b> o <button class="p" id="dsel">Seleccionar archivos</button></div><div class="mu">Puedes elegir varios a la vez: la suite reconoce cada uno por sus columnas.</div><input id="dfi" type="file" multiple accept=".xlsx,.xlsm,.xls,.csv" hidden></div>':'<div class="aviso c" style="margin-top:10px">Tu rol puede consultar el estado de los datos, pero no cargar archivos base.</div>')+
+ (ocupado?'<div class="busy">'+E(ocupado)+'</div>':'')+
+ (log.length?'<div class="dlog">'+log.slice(0,8).map(r=>'<div class="'+(r.ok?'ok':'er')+'">'+(r.ok?'✓':'✗')+' <b>'+E(r.f)+'</b>'+(r.s?' → '+E(r.s):'')+' · <span class="mu">'+E(r.m)+(r.t?' · '+r.t+' s':'')+'</span></div>').join('')+'</div>':'')+'</div>'+
+ '<div class="c"><b>Estado de las fuentes</b>'+(pend?' <span class="mu">· '+pend+' por actualizar</span>':' <span class="ok">· todo al día</span>')+'<div class="tw"><table><tr><th>Fuente</th><th>Alimenta a</th><th>Datos cargados</th><th>Estado</th><th></th></tr>'+
+ L.map(s=>'<tr><td style="white-space:normal;min-width:220px"><b>'+E(s.x.nom)+'</b><div class="mu" style="font-family:inherit;font-size:11px">'+E(s.x.arch)+'</div></td>'+
+  '<td style="white-space:normal;font-family:inherit">'+s.x.alim.map(a=>'<span class="ch">'+E(a)+'</span>').join(' ')+'</td>'+
+  '<td style="white-space:normal;font-size:11px">'+(s.info?E(s.info):'<span class="mu">—</span>')+'</td>'+
+  '<td><span class="est" style="color:'+ET[s.est][1]+';border-color:'+ET[s.est][1]+'">'+ET[s.est][0]+'</span>'+(s.d!=null?'<div class="mu" style="font-size:11px">'+cuando(s)+'</div>':'')+'</td>'+
+  '<td>'+(s.x.prox||!puede?'':'<button data-up="'+s.x.id+'">'+(s.info?'Actualizar':'Cargar')+'</button>')+'</td></tr>').join('')+
+ '</table></div><div class="mu" style="margin-top:8px;font-size:12px">Al día = cargado dentro de su plazo (avance y checklist: 1 día; FR: 2; paquetes: 3; NCD: 7). Las evaluaciones de alineación no son datos base: su respaldo está en Alineación → Respaldo.</div></div>'+
+ '<input id="dup" type="file" accept=".xlsx,.xlsm,.xls,.csv" hidden></div>';
+ const q=s=>el.querySelector(s);let una=null;
+ if(q('#dsel')){q('#dsel').onclick=e=>{e.preventDefault();q('#dfi').click()};
+  q('#dfi').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)procesar(fs,null,el)};
+  const z=q('#dz');['dragenter','dragover'].forEach(t=>z.addEventListener(t,e=>{e.preventDefault();z.classList.add('on')}));
+  ['dragleave','drop'].forEach(t=>z.addEventListener(t,e=>{e.preventDefault();z.classList.remove('on')}));
+  z.addEventListener('drop',e=>{const fs=[...(e.dataTransfer.files||[])];if(fs.length)procesar(fs,null,el)})}
+ el.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{una=D.fuentes.find(x=>x.id===b.dataset.up);q('#dup').click()});
+ q('#dup').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f&&una)procesar([f],una,el)};
+ D.chip(document.getElementById('dchip'));
+}
+D.vista=el=>pintar(el);
+
+/* Estilos de la pantalla Datos y del indicador (sirven en la suite y en alineación) */
+if(typeof document!=='undefined'&&!document.getElementById('st-dat')){const s=document.createElement('style');s.id='st-dat';
+ s.textContent='.dchip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--bd,var(--border-strong));background:var(--s2,var(--surface-alt));color:var(--tx,var(--tx-main));text-decoration:none;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.03em}.dchip i{width:10px;height:10px;border-radius:50%;display:inline-block}'+
+ '.dat .drop{margin-top:12px;padding:22px;border:2px dashed var(--bd);text-align:center;display:grid;gap:6px}.dat .drop.on{border-color:var(--ac);background:var(--s2)}'+
+ '.dat .busy{margin-top:10px;padding:10px;border-left:3px solid var(--ac);background:var(--s2)}.dat .dlog{margin-top:10px;display:grid;gap:4px;font-size:12px}.dat .dlog .er{color:var(--er)}'+
+ '.dat td:first-child,.dat td:nth-child(3){font-family:inherit}.dat td:first-child b{font-size:13px}.dat .est{display:inline-block;padding:3px 8px;border:1px solid;font:700 11px Consolas,monospace;text-transform:uppercase;font-family:Consolas,monospace}.dat .ch{display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border:1px solid var(--bd);font-size:11px;color:var(--tx)}'+
+ '@media (max-width:700px){.dat table,.dat tbody,.dat tr,.dat td{display:block;white-space:normal!important}.dat tr:first-child{display:none}.dat td{border:none;padding:4px 12px}.dat tr{border-bottom:1px solid var(--bd);padding:10px 0}.dat .tw{max-height:none}}'+
+ '.dlink{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;margin-top:8px;border:1px solid var(--bd);color:var(--tx);text-decoration:none;font-weight:700;font-size:12px;text-transform:uppercase}';
+ document.head.appendChild(s)}
+})(typeof window!=='undefined'?window:globalThis);
