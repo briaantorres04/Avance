@@ -55,5 +55,21 @@ R.vista=el=>{const O=R.calc(),L=Object.values(O),ld=R.carga(),T=R.resumen(L),pn=
    '<div class="c"><b>Verificar alineación</b><div class="mu">La verificación se hace en la aplicación de Alineación; los isométricos «Listo para verificar» de esta tabla son los que corresponde revisar primero.</div><a class="bt" href="../index.html">Abrir Alineación</a></div>'+
    S.tabla('Ruta por isométrico',['Isométrico','Planta','Montaje','Soportes','Soldadura','Alineación','Siguiente paso','Detalle'],rows,200,'Primero los listos para verificar. Segmenta por una etapa para ver cuántos están en cada estado.'):
    '<div class="c mu">Carga el avance de Montaje, los soportes y el reporte FR para ver la ruta.</div>')+'</div>'};
+/* PROGRAMA: lo que falta por hacer, acumulado en un solo lado (montaje, soportes, soldadura) y segmentable */
+R.programa=()=>{const M=(S.montaje&&S.montaje.d)||{},P=(S.soportes&&S.soportes.d)||{},W={},O=R.calc(),o=[];
+ ob(S.soldadura&&S.soldadura.d).forEach(x=>{W[S.cruce(x.iso)||x.iso]=x});
+ Object.keys(O).forEach(k=>{const r=O[k],m=M[k],p=P[k],w=W[k];
+  const a=m?Math.max(0,m.n-m.nm):0,b=p&&p.n?Math.max(0,p.por||0):0,c=w?Math.max(0,w.tot-w.sold):0,d=w?Math.max(0,w.fw-w.fws):0;
+  if(a+b+c>0)o.push({k,iso:r.iso,pl:r.pl,un:(m&&m.un)||'—',a,b,c,d,t:a+b+c,s:r.s})});
+ return o};
+R.vistaPrograma=el=>{const L=R.programa(),ld=R.carga(),sm=f=>L.reduce((x,y)=>x+y[f],0),pn=(a,b)=>Math.round(100*a/(b||1)),faltan=[['Montaje',ld.m],['Soportes',ld.p],['Soldadura',ld.w]].filter(x=>!x[1]).map(x=>x[0]);
+ L.sort((x,y)=>y.t-x.t||String(x.iso).localeCompare(String(y.iso),'es',{numeric:true}));
+ const PL={};L.forEach(x=>{const q=PL[x.pl]=PL[x.pl]||{n:0,a:0,b:0,c:0,d:0};q.n++;q.a+=x.a;q.b+=x.b;q.c+=x.c;q.d+=x.d});
+ el.innerHTML='<div class="ui"><div class="mu" style="margin:0 0 10px">Todo lo que falta por hacer, junto: spools por montar, soportes por instalar y juntas por soldar. Usa el filtro de planta o «Segmentar por → Unidad» o «Siguiente paso» para acotar; los totales de arriba son de toda la planta.</div>'+
+  (faltan.length?'<div class="c wa">Faltan datos de: <b>'+faltan.join(', ')+'</b>. Esa columna aparece en cero.</div>':'')+
+  (L.length?'<div class="kp">'+S.kp('Isométricos con trabajo pendiente',L.length)+S.kp('Spools por montar',sm('a'),sm('a')?'wa':'ok')+S.kp('Soportes por instalar',sm('b'),sm('b')?'wa':'ok')+S.kp('Juntas por soldar',sm('c'),sm('c')?'wa':'ok')+S.kp('De sitio por soldar',sm('d'))+'</div>'+
+   S.tabla('Pendiente acumulado por planta',['Planta','#Isométricos','#Spools por montar','#Soportes por instalar','#Juntas por soldar','#De sitio por soldar'],Object.keys(PL).sort().map(k=>{const q=PL[k];return[k,q.n,q.a,q.b,q.c,q.d]}),20)+
+   S.tabla('Programa por isométrico',['Isométrico','Planta','Unidad','#Spools por montar','#Soportes por instalar','#Juntas por soldar','#De sitio por soldar','#Total pendiente','Siguiente paso'],L.map(x=>[lk(x.iso),x.pl,x.un,x.a,x.b,x.c,x.d,x.t,x.s]),300,'Ordenado por lo que más falta. Total pendiente suma spools, soportes y juntas; son unidades distintas, úsalo solo para ordenar.'):
+   '<div class="c mu">No hay trabajo pendiente con los datos cargados, o aún no se cargan Montaje, Soportes y el reporte FR.</div>')+'</div>'};
 S.mods.push({id:'ruta',nom:'Ruta',desc:'Ruta de construcción por isométrico',vista:R.vista,resumen:k=>{const r=R.calc()[k];return r?'Ruta: montaje '+r.m.toLowerCase()+' · soportes '+r.p.toLowerCase()+' · soldadura '+r.w.toLowerCase()+' · alineación '+r.a.toLowerCase()+' · siguiente: '+r.s.toLowerCase():''}});
 })(typeof window!=='undefined'?window:globalThis);
