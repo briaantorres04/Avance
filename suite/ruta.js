@@ -45,6 +45,7 @@ R.vista=el=>{const O=R.calc(),L=Object.values(O),ld=R.carga(),T=R.resumen(L),pn=
  L.sort((a,b)=>(orden[a.a]-orden[b.a])||(a.f.length-b.f.length)||String(a.iso).localeCompare(String(b.iso),'es',{numeric:true}));
  const rows=L.map(x=>[lk(x.iso),x.pl,x.m,x.p,x.w,x.a,x.s,[x.dm,x.dp,x.dw].filter(Boolean).join(' · ')||'—']);
  el.innerHTML='<div class="ui"><div class="mu" style="margin:0 0 10px">Ruta de cada isométrico en el orden en que se trabaja: se monta, se soporta, se suelda y el conjunto se verifica en la alineación. Montaje y Soportes son avance reportado; Soldadura está verificada cuando todas sus juntas tienen VT aceptada. El orden avisa, no bloquea.</div>'+
+  '<div class="c" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><a class="bt" href="../index.html">Abrir Alineación ↗</a><span class="mu">Aquí se verifica el conjunto. Empieza por los isométricos «Listo para verificar» de la tabla.</span></div>'+
   (faltan.length?'<div class="c wa">Faltan datos de: <b>'+faltan.join(', ')+'</b>. Los isométricos sin dato de esa etapa aparecen como «Sin dato» y no pueden quedar listos para verificar.</div>':'')+
   (L.length?'<div class="kp">'+S.kp('Isométricos en la ruta',T.n)+S.kp('Listos para verificar alineación',T.lista,T.lista?'ok':'')+S.kp('Alineación trabajada, falta liberar',T.tr,T.tr?'wa':'ok')+S.kp('Alineación evaluada sin el resto cerrado',T.atras,T.atras?'er':'ok')+'</div>'+
    '<div class="c"><b>Embudo de la ruta</b><div class="mu">Cuántos isométricos han llegado a cada etapa, sobre el total.</div>'+
