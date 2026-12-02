@@ -62,6 +62,6 @@ W.vista=el=>{const L=Object.values(W.d),T=f=>L.reduce((a,x)=>a+x[f],0),F={};Obje
  S.tabla('Rendimiento por soldador (top 30, juntas soldadas)',['Soldador','#Juntas','#Días con producción','#Juntas por día','#Con rechazo','% rechazo'],Object.keys(W.w).sort((a,b)=>W.w[b].n-W.w[a].n).slice(0,30).map(k=>{const q=W.w[k],dd=q.ds?Object.keys(q.ds).length:0;return[k,q.n,dd||'—',dd?Math.round(10*q.n/dd)/10:'—',q.rej,S.mb(pn(q.rej,q.n),'var(--er)')]}),30,Object.values(W.w).some(q=>q.ds)?'Días con producción = días distintos con juntas soldadas por ese soldador. Juntas por día = juntas / esos días.':'Vuelve a cargar el reporte FR para calcular los días con producción.')+
  S.tabla('Juntas anteriores a una NCD aprobada · revisar',['Isométrico','Última junta','Última NCD','Emisión','Cambio','#NCD'],A.map(x=>[W.d[x[0]].iso,...x.slice(1)]))+'</div>':(W.info?'<div class="c mu">Datos de una versión anterior: vuelve a cargar el reporte FR.</div>':''));
  const nf=el.querySelector('#nf');if(nf)nf.accept='.xlsx,.xlsm,.xls,.csv';
- S.ligar(el,W.importar,W.vista)};
+};
 S.mods.push({id:'soldadura',nom:'Soldadura',desc:'Juntas, soldadores y rechazos (FR)',vista:W.vista,cargar:W.cargar,resumen:W.resumen});
 })(typeof window!=='undefined'?window:globalThis);
