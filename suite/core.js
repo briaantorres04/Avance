@@ -1,4 +1,4 @@
-/* SUITE DE SUPERVISIÓN · NÚCLEO COMPARTIDO (lo usan todos los módulos y la app de alineación) */
+/* SUITE DE SUPERVISIÓN · NÚCLEO COMPARTIDO  */
 (function(g){
 const Suite=g.Suite=g.Suite||{};
 Suite.mods=[];
@@ -29,7 +29,8 @@ Suite.xl=async f=>XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true})
 Suite.kp=(l,v,c)=>'<div class="c '+(c||'')+'"><span class="mu">'+l+'</span><b>'+v+'</b></div>';
 /* Tabla: encabezado con # = columna numérica; celdas {h:'<html>'} sin escapar; números se alinean a la derecha */
 Suite.tabla=(t,H,R,max,nota)=>'<div class="c tbx" data-m="'+(max||200)+'"><b>'+t+'</b>'+(nota?'<div class="mu" style="margin:2px 0 8px">'+nota+'</div>':'')+(R.length?'<div class="tw"><table><tr>'+H.map(h=>h[0]==='#'?'<th class="n">'+h.slice(1)+'</th>':'<th>'+h+'</th>').join('')+'</tr>'+R.slice(0,5000).map(r=>'<tr>'+r.map(v=>v&&typeof v==='object'?'<td>'+v.h+'</td>':typeof v==='number'?'<td class="n">'+v.toLocaleString('es-MX')+'</td>':'<td>'+Suite.esc(v)+'</td>').join('')+'</tr>').join('')+'</table></div>'+(R.length>5000?'<div class="mu">Se incluyen las primeras 5,000 de '+R.length.toLocaleString('es-MX')+' filas.</div>':''):'<p class="mu">Sin casos.</p>')+'</div>';
-Suite.cab=(t,info,btn)=>'<div class="c"><b>'+t+'</b><div class="mu">'+Suite.esc(info||'Aún no hay datos cargados.')+'</div>'+(btn?'<p><button class="p" id="nb">'+btn+'</button><input id="nf" type="file" accept=".xlsx,.xlsm,.xls" hidden></p>':'')+'</div>';
+/* Cabecera de módulo: de dónde salen sus datos. La carga de archivos vive solo en la pantalla Datos (suite/datos.js) */
+Suite.cab=(t,info)=>'<div class="c"><b>'+t+'</b><div class="mu">'+Suite.esc(info||'Aún no hay datos cargados.')+'</div><a class="dlink" href="#datos">'+(info?'Actualizar datos':'Cargar datos')+' →</a></div>';
 Suite.ligar=(el,fn,vista)=>{const b=el.querySelector('#nb');if(!b)return;b.onclick=()=>el.querySelector('#nf').click();
  el.querySelector('#nf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await fn(f)}catch(x){alert(x.message||'No se pudo leer el archivo.')}vista(el)}};
 
