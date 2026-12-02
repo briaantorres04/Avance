@@ -33,7 +33,7 @@ C.sobre=()=>{const M=S.montaje&&S.montaje.d,W={},P=S.soportes&&S.soportes.d,T=al
 const kpi=(l,v,c)=>S.kp(l,v,v?c:'ok');
 const rubros=['Alineación','Soportes','Soldadura (VT)','Paquete'];
 C.vista=el=>{
- const tabs=[['pend','Pendientes de liberar'],['paq','Dossier de paquetes']],puede=S.usr&&S.usr.puede('liberar');
+ const tabs=[['pend','Pendientes de liberar'],['paq','Dossier de paquetes'],['sob','Avance por revisar']],puede=S.usr&&S.usr.puede('liberar');
  const L=C.cola(),S2=C.sobre(),Q=PQ(),f=x=>x?x:'—';
  let h='';
  if(C.t==='pend'){
@@ -50,6 +50,7 @@ C.vista=el=>{
    '<label class="mu"><input type="checkbox" data-a="req"'+(C.req?' checked':'')+(S.usr&&S.usr.puede('usuarios')?'':' disabled')+'> Requiere recorrido de la línea (solo administrador)</label></div>'+
    (Q.length?S.tabla('Paquetes',['Paquete','Sistema','#Isos','Montaje','Soportes','Soldadura','VT / rechazo','NCD','Estado','Recorrido'],rows,200,'✓ cumplido · ✗ n = pendientes'):'<div class="c mu">Carga la lista de paquetes en Pruebas hidrostáticas para ver el dossier.</div>')}
 
+ if(C.t==='sob'){el.innerHTML='<div class="tabs">'+tabs.map(t=>'<a href="#calidad/'+t[0]+'" class="'+(t[0]===C.t?'on':'')+'">'+t[1]+'</a>').join('')+'</div><div id="cv"></div>';C.revisar(el.querySelector('#cv'));return}
  el.innerHTML='<div class="tabs">'+tabs.map(t=>'<a href="#calidad/'+t[0]+'" class="'+(t[0]===C.t?'on':'')+'">'+t[1]+'</a>').join('')+'</div><div class="ui">'+h+'</div>';
  el.onclick=async e=>{const b=e.target.closest('button[data-a="rec"]');if(!b)return;const U=S.usr;
   if(!U.puede('liberar')){alert('Solo Calidad puede registrar el recorrido o liberar.');return}
