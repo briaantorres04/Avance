@@ -7,6 +7,8 @@
    No captura nada: todo se calcula con los datos que ya están cargados en los demás módulos. */
 (function(g){const S=g.Suite,esc=S.esc,R=S.ruta={};
 const ob=o=>Object.values(o||{}),pl=x=>{const m=String(x).match(/(?:^|[-_\s])(\d{3})(?=[-_\s]|$)/);return m?m[1]:'—'};
+/* Planta = el grupo de 3 dígitos tras el prefijo del isométrico: ARRSC-301-1001-K-… → 301 */
+const plIso=x=>{const m=String(x).toUpperCase().match(/^[A-Z0-9]+-(\d{3})-\d{3,4}-/);return m?m[1]:''};
 const alin=()=>{try{return JSON.parse(localStorage.getItem('evalAlin1'))||{}}catch(e){return{}}};
 const lk=(k,t)=>({h:'<a href="#consulta/'+encodeURIComponent(S.cruce(k)||String(k).toUpperCase())+'">'+esc(t||k)+'</a>'});
 /* Estados posibles de cada etapa (texto fijo para poder segmentar la tabla) */
@@ -17,7 +19,7 @@ R.calc=()=>{const M=(S.montaje&&S.montaje.d)||{},P=(S.soportes&&S.soportes.d)||{
  ob(S.soldadura&&S.soldadura.d).forEach(x=>{W[S.cruce(x.iso)||x.iso]=x});
  const T=alin();Object.keys(T).forEach(z=>{A[S.cruce(z)||z]=T[z]});
  new Set([...Object.keys(M),...Object.keys(P),...Object.keys(W),...Object.keys(A)]).forEach(k=>{
-  const m=M[k],p=P[k],w=W[k],a=A[k],iso=(m&&m.iso)||(p&&p.iso)||(w&&w.iso)||k,r={k,iso,pl:(m&&m.pl&&String(m.pl).trim())||pl(iso)};
+  const m=M[k],p=P[k],w=W[k],a=A[k],iso=(m&&m.iso)||(p&&p.iso)||(w&&w.iso)||k,r={k,iso,pl:plIso(iso)||(m&&m.pl&&String(m.pl).trim())||'—'};
   /* Montaje */
   if(!m){r.m='Sin dato';r.dm=''}else{r.m=m.n>0&&m.nm===m.n?'Completo':m.nm>0?'Parcial':'Sin montar';r.dm=m.nm+' de '+m.n+' spools'}
   /* Soportes */
@@ -44,8 +46,8 @@ R.vista=el=>{const O=R.calc(),L=Object.values(O),ld=R.carga(),T=R.resumen(L),pn=
  const orden={'Listo para verificar':0,'Sin evaluar':1,'Evaluada':2,'Trabajada':3,'Liberada':4},ordS=x=>x.lista?0:x.f.length;
  L.sort((a,b)=>(orden[a.a]-orden[b.a])||(a.f.length-b.f.length)||String(a.iso).localeCompare(String(b.iso),'es',{numeric:true}));
  const rows=L.map(x=>[lk(x.iso),x.pl,x.m,x.p,x.w,x.a,x.s]);
- el.innerHTML='<div class="ui"><div class="mu" style="margin:0 0 10px">Montaje → Soportes → Soldadura → Alineación. El orden avisa, no bloquea.</div>'+
-  '<div style="margin:0 0 10px"><a class="bt" href="../index.html">Verificar en Alineación ↗</a></div>'+
+ el.innerHTML='<div class="ui"><div class="mu" style="margin:0 0 10px">Cuando un isométrico ya tiene montaje, soportes y soldadura (con VT aceptada), solo falta verificar su alineación. Aquí ves cuáles están listos y cuáles se detienen y por qué.</div>'+
+  '<div style="margin:0 0 10px"><a class="bt" href="../index.html">Abrir la app de Alineación ↗</a></div>'+
   (faltan.length?'<div class="c wa">Faltan datos de: <b>'+faltan.join(', ')+'</b>. Los isométricos sin dato de esa etapa aparecen como «Sin dato» y no pueden quedar listos para verificar.</div>':'')+
   (L.length?'<div class="kp">'+S.kp('Listos para verificar alineación',T.lista,T.lista?'ok':'')+S.kp('Alineación trabajada, falta liberar',T.tr,T.tr?'wa':'ok')+S.kp('Alineación evaluada sin el resto cerrado',T.atras,T.atras?'er':'ok')+'</div>'+
    '<div class="c"><b>Embudo de la ruta</b><div class="mu">Sobre '+T.n+' isométricos.</div>'+
