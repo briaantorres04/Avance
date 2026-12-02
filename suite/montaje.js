@@ -25,7 +25,8 @@ M.calc=()=>{if(!M.H.length||!M.cfg){M.d=null;return}const c=M.cfg,d={};
 M.sug=t=>{if(M.cfg.peso<0||!t.w)return'—';if(t.w<M.th[0])return'Manual';const e=M.eq.filter(x=>x.tp==='Izaje'&&x.est!=='Mantenimiento'&&x.c>=t.w).sort((a,b)=>a.c-b.c)[0];return e?e.nom+' ('+e.c+' kg)':'Sin equipo con capacidad'};
 M.guardar=()=>S.db('s','montaje_cfg',{cfg:M.cfg,eq:M.eq,as:M.as,th:M.th}).catch(()=>{});
 M.cargar=async()=>{try{const v=await S.db('g','montaje');if(v&&v.v===2){M.H=v.H;M.R=v.R;M.info=v.info}const c=await S.db('g','montaje_cfg');if(c)Object.assign(M,c)}catch(e){}M.calc();return M.d?Object.keys(M.d).length:0};
-M.importar=async f=>{const o=M.parse(await S.xl(f));M.H=o.H;M.R=o.R;M.info='Avance: '+f.name+' · cargado el '+S.hoy();M.auto();M.calc();await S.db('s','montaje',{v:2,H:M.H,R:M.R,info:M.info});M.guardar()};
+M.desdeLibro=async(wb,name)=>{const o=M.parse(wb);M.H=o.H;M.R=o.R;M.info='Avance: '+name+' · cargado el '+S.hoy();M.auto();M.calc();await S.db('s','montaje',{v:2,H:M.H,R:M.R,info:M.info});M.guardar()};
+M.importar=async f=>M.desdeLibro(await S.xl(f),f.name);
 M.resumen=k=>{const x=M.d&&M.d[k];return x?x.nm+' de '+x.n+' spools montados'+(x.fm?' · último '+x.fm:'')+' · disponibles '+x.nd+' · faltan '+x.np+' · '+x.e+(x.cx!=='—'?' · complejidad '+x.cx:'')+' · '+Math.round(x.mt*10)/10+' m':''};
 const td=v=>{const s=String(v);return/^-?[\d.,]+( ?%)?$/.test(s)?'<td class="n">'+esc(s)+'</td>':'<td>'+esc(s)+'</td>'},tb=(t,H,R)=>'<div class="c"><b>'+t+'</b>'+(R.length?'<div class="tw"><table><tr>'+H.map(h=>h[0]==='#'?'<th class="n">'+h.slice(1)+'</th>':'<th>'+h+'</th>').join('')+'</tr>'+R.join('')+'</table></div>':'<p class="mu">Sin casos.</p>')+'</div>',
  btn=(a,l,x,p)=>'<button '+(p?'class="p" ':'')+'data-a="'+a+'" '+(x||'')+'>'+l+'</button>';
@@ -78,6 +79,6 @@ M.vista=el=>{const tabs=[['res','Resumen'],['opo','Oportunidades'],['eq','Equipo
  el.onchange=e=>{const t=e.target,c=t.dataset.c;if(!c)return;
   if(c==='cfg'){M.cfg[t.dataset.f]=+t.value;M.calc();M.guardar()}else if(c==='th'){const i=+t.dataset.i;M.th[i]=+t.value||M.th[i];M.calc();M.guardar()}else if(c==='un')M.un=t.value;else if(c==='fp')M.fp=t.value||S.hoy();
   M.vista(el)};
- S.ligar(el,M.importar,M.vista)};
+};
 S.mods.push({id:'montaje',nom:'Montaje',desc:'Metros, oportunidades y equipos de izaje',vista:M.vista,cargar:M.cargar,resumen:M.resumen});
 })(typeof window!=='undefined'?window:globalThis);
