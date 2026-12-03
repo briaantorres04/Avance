@@ -32,11 +32,15 @@ td{font-family:Consolas,monospace}
 .ch{display:inline-flex;gap:6px;align-items:baseline;margin:8px 8px 0 0;padding:6px 10px;border:1px solid var(--er);color:var(--tx);text-decoration:none;font-size:12px}.ch b{font:800 15px Consolas,monospace;color:var(--er)}
 .tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
 .tl{display:flex;flex-direction:column;padding:18px;background:var(--s);border:1px solid var(--bd);border-top:3px solid var(--ac);color:var(--tx);text-decoration:none;transition:background .15s}
-.tl:hover{background:var(--s2)}.tl h2{margin:0;font-size:18px}.tl p{margin:2px 0 12px;color:var(--mu);font-size:12px}
-.rw{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;border-top:1px solid var(--bd);font-size:13px}.rw small{display:block;color:var(--mu);font-size:11px}
+.tl a.nd{display:block;color:var(--mu);text-decoration:none}.tl a.nd:hover{color:var(--tx)}.tl h2{margin:0;font-size:18px}.tl p{margin:2px 0 12px;color:var(--mu);font-size:12px}
+.tl .th{color:var(--tx);text-decoration:none}.tl .th:hover h2{text-decoration:underline}
+.rw{display:grid;grid-template-columns:82px 1fr auto;align-items:baseline;gap:10px;padding:9px 6px;margin:0 -6px;border-top:1px solid var(--bd);font-size:13px;color:var(--tx);text-decoration:none}.rw:hover{background:var(--s2)}.rw small{display:block;color:var(--mu);font-size:11px;margin-top:2px}.rw .et{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mu)}
+.rw small.wa,.sg2 small.wa{color:var(--wa)}.rw.old b,.sg2.old b{color:var(--wa)}
+.sg2{display:block;margin:0 0 12px;padding:12px 14px;background:var(--s2);border-left:3px solid var(--ac);color:var(--tx);text-decoration:none;font-size:13px}.sg2:hover{filter:brightness(1.08)}.sg2>small:first-child{display:block;font:700 10px Consolas,monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);margin-bottom:4px}.sg2 b{font:800 26px Consolas,monospace;margin-right:4px}.sg2 small.wa{display:block;margin-top:4px;font-size:11px}
+.sbt{margin:2px 0 2px;font:700 10px Consolas,monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--mu)}
 .rw b{font:800 24px Consolas,monospace}.rw b.z{color:var(--mu)}
 .nd{padding:10px 0 4px;border-top:1px solid var(--bd);color:var(--mu);font-size:12px}
-.go{margin-top:auto;padding-top:12px;font:700 11px Consolas,monospace;text-transform:uppercase;color:var(--ac)}
+.go{display:block;text-decoration:none;margin-top:auto;padding-top:12px;font:700 11px Consolas,monospace;text-transform:uppercase;color:var(--ac)}
 :root[data-theme=light] .go{color:var(--tx)}
 .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}.tabs a{flex:1 1 auto;text-align:center;padding:12px 16px;min-height:44px;background:var(--s);border:1px solid var(--bd);color:var(--mu);text-decoration:none;font-weight:700;font-size:12px;text-transform:uppercase}
 .tabs a.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
@@ -56,16 +60,18 @@ const fch=t=>((String(t||'').match(/(\d{4}-\d{2}-\d{2})/)||[])[1])||'',ob=o=>o&&
 const alin0=()=>{try{return JSON.parse(localStorage.getItem('evalAlin1'))||{}}catch(e){return{}}};
 function datos(){const S=Suite,r={};
  try{let T={};try{T=JSON.parse(localStorage.getItem('evalAlin1'))||{}}catch(e){}const v=Object.values(T);
-  r.alin={ok:v.length>0,rows:[['Por trabajar',v.filter(x=>x.res==='Trabajable'&&!x.est).length],['Evaluados',v.length]],info:fch(localStorage.getItem('evalAlin1i')),T}}catch(e){r.alin={ok:false,rows:[]}}
+  const tw=v.filter(x=>x.res==='Trabajable'&&!x.est);r.alin={ok:v.length>0,rows:[['Por trabajar',tw.length],['Evaluados',v.length]],m:tw.reduce((a,x)=>a+(+x.mt||0),0),info:fch(localStorage.getItem('evalAlin1i')),T}}catch(e){r.alin={ok:false,rows:[]}}
  const md=ob(S.montaje.d),sd=ob(S.soportes.d),wd=ob(S.soldadura.d),M=S.montaje.d||{};
- try{const R=S.ruta;if(R){const L=Object.values(R.calc());r.rut={ok:L.length>0,n:L.filter(x=>x.lista&&x.a==='Listo para verificar').length}}}catch(e){}
- r.mon={ok:md.length>0,n:md.filter(t=>t.e==='Oportunidad').length,f:fch(S.montaje.info)};
- r.sop={ok:sd.length>0,n:sd.filter(t=>S.soportes.cls(t)==='Instalar ahora').length,f:fch(S.soportes.info)};
- r.sol={ok:wd.length>0,n:wd.filter(x=>x.fw>x.fws&&M[S.cruce(x.iso)]&&M[S.cruce(x.iso)].e==='Montado').length,f:fch(S.soldadura.info)};
+ try{const R=S.ruta;if(R){const L=Object.values(R.calc()),li=L.filter(x=>x.lista&&x.a==='Listo para verificar');r.rut={ok:L.length>0,n:li.length,m:li.reduce((a,x)=>a+((M[x.k]||{}).mt||0),0)}}}catch(e){}
+ {const o=md.filter(t=>t.e==='Oportunidad');r.mon={ok:md.length>0,n:o.length,m:o.reduce((a,t)=>a+(t.mp||0),0),f:fch(S.montaje.info)}}
+ {const o=sd.filter(t=>S.soportes.cls(t)==='Instalar ahora');r.sop={ok:sd.length>0,n:o.length,s:o.reduce((a,t)=>a+(t.por||0),0),f:fch(S.soportes.info)}}
+ {const o=wd.filter(x=>x.fw>x.fws&&M[S.cruce(x.iso)]&&M[S.cruce(x.iso)].e==='Montado');r.sol={ok:wd.length>0,n:o.length,j:o.reduce((a,x)=>a+(x.fw-x.fws),0),f:fch(S.soldadura.info)}}
  let pq=[];try{if(S.paquetes.pk.length){S.paquetes.calc();pq=Object.values(S.paquetes.R)}}catch(e){}
  const pe=pq.filter(q=>!q.prob),c=e=>pe.filter(q=>q.e===e).length;
- r.pru={ok:pq.length>0,rows:[['Listos para entregar',c('Listo para entregar')],['Entregados, sin probar',c('Entregado, sin probar')],['Casi listas',c('Casi lista')]],f:fch(S.paquetes.info),ncp:pq.filter(q=>q.ncp>0).length};
- try{const C=S.calidad,L=C.cola(),so=C.sobre();r.cal={ok:ob(S.soportes.d).length>0||ob(S.soldadura.d).length>0||L.length>0||Object.keys(alin0()).length>0,rows:[['Soldadura sin inspección (VT)',L.filter(x=>x[0]==='Soldadura (VT)').length],['Soportes sin inspección',L.filter(x=>x[0]==='Soportes').length],['Alineación y paquetes por liberar',L.filter(x=>x[0]==='Alineación'||x[0]==='Paquete').length]]};r.rev=so.length}catch(e){r.cal={ok:false,rows:[]};r.rev=0}
+ const pml=e=>pe.filter(q=>q.e===e).reduce((a,q)=>a+(q.reg?q.ml:q.mi||0),0);
+ r.pru={ok:pq.length>0,rows:[['Listos para entregar',c('Listo para entregar'),pml('Listo para entregar')],['Entregados, sin probar',c('Entregado, sin probar'),pml('Entregado, sin probar')],['Casi listas',c('Casi lista'),pml('Casi lista')]],f:fch(S.paquetes.info),ncp:pq.filter(q=>q.ncp>0).length};
+ try{const C=S.calidad,L=C.cola(),so=C.sobre();const cu=t=>L.filter(x=>t.includes(x[0])),sm=a=>a.reduce((s,x)=>s+(+x[4]||0),0);
+  r.cal={ok:ob(S.soportes.d).length>0||ob(S.soldadura.d).length>0||L.length>0||Object.keys(alin0()).length>0,vt:cu(['Soldadura (VT)']),so:cu(['Soportes']),al:cu(['Alineación']),pq:cu(['Paquete']),sm};r.rev=so.length}catch(e){r.cal={ok:false,rows:[]};r.rev=0}
  return r}
 function alertas(d){const S=Suite,C=S.cambios,o=[];if(!C.ev.length)return null;
  try{o.push(['Alineación a reevaluar',C.alertas(d.alin.T||{}).length,'../index.html'])}catch(e){}
@@ -73,16 +79,45 @@ function alertas(d){const S=Suite,C=S.cambios,o=[];if(!C.ev.length)return null;
  try{const F={};ob(S.soportes.d).forEach(t=>{if(t.ult)F[t.k]=t.ult});o.push(['Soportes',C.alertasMod('soportes',F).length,'#construccion/soportes'])}catch(e){}
  try{const F={};ob(S.soldadura.d).forEach(x=>{if(x.last)F[S.cruce(x.iso)||x.iso]=x.last});o.push(['Soldadura',C.alertasMod('soldadura',F).length,'#construccion/soldadura'])}catch(e){}
  o.push(['Paquetes con NCD posterior a la prueba',d.pru.ncp||0,'#pruebas']);return o.filter(x=>x[1]>0)}
-const rw=(l,v,f,ok)=>'<div class="rw"><span>'+E(l)+(f?'<small>datos al '+E(f)+'</small>':'')+'</span><b'+(ok&&v?'':' class="z"')+'>'+(ok?v:'—')+'</b></div>';
-const tile=(h,n,desc,rows,info,ok,cta)=>'<a class="tl" href="'+h+'"><h2>'+E(n)+'</h2><p>'+E(desc)+'</p>'+rows+(ok?'':'<div class="nd">Sin datos cargados. Entra y carga el archivo.</div>')+(info?'<div class="nd">'+E(info)+'</div>':'')+'<div class="go">'+cta+' →</div></a>';
+/* Frescura: cada fuente tiene un plazo (días). La fecha solo se muestra cuando el dato ya pasó su plazo */
+const VEN={avance:1,soportes:1,soldadura:2,paquetes:3},FNOM={avance:'avance',soportes:'checklist de soportes',soldadura:'reporte FR',paquetes:'paquetes'};
+const edad=f=>f?Math.max(0,Math.round((new Date(Suite.hoy()+'T00:00')-new Date(f+'T00:00'))/864e5)):null;
+function viejas(ids){const S=Suite,inf={avance:(S.montaje&&S.montaje.info)||localStorage.getItem('evalAlin1i'),soportes:S.soportes&&S.soportes.info,soldadura:S.soldadura&&S.soldadura.info,paquetes:S.paquetes&&S.paquetes.info};
+ return ids.map(id=>({id,d:edad(fch(inf[id]))})).filter(x=>x.d!=null&&x.d>VEN[x.id])}
+const avs=V=>V.length?'<small class="wa">⚠ '+V.map(x=>FNOM[x.id]+' de hace '+x.d+' días').join(' · ')+'</small>':'';
+const n1=v=>Math.round(v).toLocaleString('es-MX'),pl=(n,a,b)=>n+' '+(n===1?a:b);
+/* Renglón: etapa · qué se cuenta (con unidad) · contexto · número; cada renglón abre su módulo */
+const rw=(o)=>{const V=o.ok?viejas(o.src||[]):[];return'<a class="rw'+(V.length?' old':'')+'" href="'+o.h+'"><span class="et">'+E(o.et)+'</span><span class="tx">'+E(o.t)+(o.ctx&&o.ok&&o.v?'<small>'+E(o.ctx)+'</small>':'')+avs(V)+'</span><b'+(o.ok&&o.v?'':' class="z"')+'>'+(o.ok?o.v:'—')+'</b></a>'};
+/* Siguiente paso: lo que se puede hacer hoy, arriba y destacado */
+const sig=(o)=>{const V=o.ok?viejas(o.src||[]):[];return'<a class="sg2'+(V.length?' old':'')+'" href="'+o.h+'"><small>Siguiente paso</small><div><b>'+(o.ok?o.v:'—')+'</b> '+E(o.t)+(o.ctx&&o.ok&&o.v?' <span class="mu">· '+E(o.ctx)+'</span>':'')+'</div>'+avs(V)+'</a>'};
+const tile=(h,n,desc,cuerpo,ok,cta)=>'<div class="tl"><a class="th" href="'+h+'"><h2>'+E(n)+'</h2><p>'+E(desc)+'</p></a>'+cuerpo+(ok?'':'<a class="nd" href="#datos">Sin datos cargados: cárgalos en Datos →</a>')+'<a class="go" href="'+h+'">'+cta+' →</a></div>';
 function home(){const d=datos(),A=alertas(d),C=Suite.cambios;
  let a;if(A===null)a='<div class="al"><div class="t"><b>Cambios de ingeniería</b><a href="#ncd">Cargar bitácora NCD</a></div><div class="mu">Sin bitácora cargada: los avisos de reevaluación no funcionan.</div></div>';
  else a='<div class="al'+(A.length?' on':'')+'"><div class="t"><b>Cambios de ingeniería</b><a href="#ncd">Ver detalle</a></div>'+(A.length?'<div>'+A.map(x=>'<a class="ch" href="'+x[2]+'"><b>'+x[1]+'</b> '+E(x[0])+'</a>').join('')+'</div>':'<div class="mu">Sin isométricos por revisar por NCD. '+E(C.info||'')+'</div>')+'</div>';
  $('home').innerHTML='<form class="sr" id="sf"><input id="sq" placeholder="Consultar isométrico · ej. AP-334065-01" autocomplete="off" enterkeyhint="search"><button class="p">Consultar</button></form>'+a+
  '<div class="tg">'+
- tile('#construccion','Construcción','Montaje, soportes y soldadura: dónde hay oportunidad',rw('Ruta · listos para verificar alineación',(d.rut||{}).n||0,'',(d.rut||{}).ok)+rw('Alineación · por trabajar',(d.alin.rows[0]||[0,0])[1],d.alin.info,d.alin.ok)+rw('Montaje · isométricos en oportunidad',d.mon.n,d.mon.f,d.mon.ok)+rw('Soportes · listos para instalar',d.sop.n,d.sop.f,d.sop.ok)+rw('Soldadura · de sitio por soldar, ya montados',d.sol.n,d.sol.f,d.sol.ok),'',d.mon.ok||d.sop.ok||d.sol.ok||(d.rut||{}).ok||d.alin.ok,'Abrir')+
- tile('#pruebas','Terminación mecánica','Pruebas hidrostáticas: paquetes y qué les falta',d.pru.rows.map(r=>rw(r[0],r[1],'',d.pru.ok)).join(''),d.pru.f?'Datos al '+d.pru.f:'',d.pru.ok,'Abrir')+
- tile('#calidad','Calidad','Lo que Construcción concluyó y Calidad debe liberar',d.cal.rows.map(r=>rw(r[0],r[1],'',d.cal.ok)).join('')+rw('Avance por revisar',d.rev||0,'',d.cal.ok),'',d.cal.ok,'Abrir')+'</div>';
+ tile('#construccion','Construcción','Montaje, soportes, soldadura y alineación: qué se puede hacer hoy',
+  sig({ok:(d.rut||{}).ok,v:(d.rut||{}).n||0,t:'isométricos listos para verificar alineación',ctx:d.rut&&d.rut.m?n1(d.rut.m)+' m':'',h:'#construccion/alineacion',src:['avance','soportes','soldadura']})+
+  '<div class="sbt">Por etapa, en orden del proceso</div>'+
+  rw({et:'Montaje',ok:d.mon.ok,v:d.mon.n,t:'isos en oportunidad (spools en almacén)',ctx:n1(d.mon.m||0)+' m por montar',h:'#construccion/montaje',src:['avance']})+
+  rw({et:'Soportes',ok:d.sop.ok,v:d.sop.n,t:'isos con soportes listos para instalar',ctx:pl(d.sop.s||0,'soporte','soportes'),h:'#construccion/soportes',src:['soportes']})+
+  rw({et:'Soldadura',ok:d.sol.ok,v:d.sol.n,t:'isos montados con juntas de sitio por soldar',ctx:pl(d.sol.j||0,'junta de sitio','juntas de sitio'),h:'#construccion/soldadura',src:['soldadura','avance']})+
+  rw({et:'Alineación',ok:d.alin.ok,v:(d.alin.rows[0]||[0,0])[1],t:'isos trabajables sin programar',ctx:n1(d.alin.m||0)+' m · meta diaria 200 m',h:'../index.html',src:['avance']}),
+  d.mon.ok||d.sop.ok||d.sol.ok||(d.rut||{}).ok||d.alin.ok,'Abrir Construcción')+
+ tile('#pruebas','Terminación mecánica','Pruebas hidrostáticas: paquetes y qué les falta',
+  sig({ok:d.pru.ok,v:(d.pru.rows[0]||[0,0])[1],t:'paquetes listos para entregar a prueba',ctx:d.pru.rows[0]&&d.pru.rows[0][2]?n1(d.pru.rows[0][2])+' ML':'',h:'#pruebas',src:['paquetes','avance','soportes','soldadura']})+
+  '<div class="sbt">Siguientes en la fila</div>'+
+  rw({et:'Casi listas',ok:d.pru.ok,v:(d.pru.rows[2]||[0,0])[1],t:'paquetes con un solo requisito pendiente',ctx:d.pru.rows[2]?n1(d.pru.rows[2][2]||0)+' ML':'',h:'#pruebas',src:['paquetes']})+
+  rw({et:'En prueba',ok:d.pru.ok,v:(d.pru.rows[1]||[0,0])[1],t:'paquetes entregados, sin probar',ctx:d.pru.rows[1]?n1(d.pru.rows[1][2]||0)+' ML':'',h:'#pruebas',src:['paquetes']}),
+  d.pru.ok,'Abrir Terminación mecánica')+
+ tile('#calidad','Calidad','Lo que Construcción concluyó y Calidad debe liberar',
+  (d.cal.ok?
+  rw({et:'Soldadura',ok:true,v:d.cal.vt.length,t:'isos con juntas soldadas sin VT',ctx:pl(d.cal.sm(d.cal.vt),'junta','juntas'),h:'#calidad/pend',src:['soldadura']})+
+  rw({et:'Soportes',ok:true,v:d.cal.so.length,t:'isos con soportes instalados sin liberar',ctx:pl(d.cal.sm(d.cal.so),'soporte','soportes'),h:'#calidad/pend',src:['soportes']})+
+  rw({et:'Alineación',ok:true,v:d.cal.al.length,t:'isos trabajados sin reporte de liberación',ctx:'',h:'#calidad/pend',src:[]})+
+  rw({et:'Paquetes',ok:true,v:d.cal.pq.length,t:'paquetes con dossier completo por liberar',ctx:'',h:'#calidad/paq',src:['paquetes']})+
+  rw({et:'Revisión',ok:true,v:d.rev||0,t:'avances que no cuadran entre módulos',ctx:'',h:'#calidad/sob',src:[]}):''),
+  d.cal.ok,'Abrir Calidad')+'</div>';
  $('sf').onsubmit=e=>{e.preventDefault();const v=$('sq').value.trim();if(v)location.hash='#consulta/'+encodeURIComponent(Suite.cruce(v)||v.toUpperCase())}}
 function pantalla(r,p,el){
  if(r==='construccion'){const T=[['montaje','Montaje'],['soportes','Soportes'],['soldadura','Soldadura'],['alineacion','Alineación']],t=T.some(x=>x[0]===p)?p:'montaje';
