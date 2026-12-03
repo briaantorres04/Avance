@@ -23,11 +23,12 @@ P.calc=()=>{const MD=ne(S.montaje&&S.montaje.d),SD=ne(S.soportes&&S.soportes.d),
  if(S.soldadura&&S.soldadura.p)Object.keys(S.soldadura.p).forEach(k=>Wn[nk(k)]=S.soldadura.p[k]);
  P.pk.forEach(p=>R[p.nk]={...p,reg:true,isos:{}});
  P.li.forEach(l=>{const q=R[l.nk]=R[l.nk]||{id:l.paq,nk:l.nk,sis:l.sis,tipo:'',ml:0,reg:false,isos:{},prob:false};q.isos[l.k]=(q.isos[l.k]||0)+l.mt;(mult[l.k]=mult[l.k]||new Set()).add(l.nk)});
- Object.values(R).forEach(q=>{const ks=Object.keys(q.isos),w=Wn[q.nk],f=[];q.n=ks.length;q.mi=Object.values(q.isos).reduce((a,v)=>a+v,0);q.sm=q.sp=q.nc=q.ncp=q.jp=q.vt=q.rj=0;
+ Object.values(R).forEach(q=>{const ks=Object.keys(q.isos),w=Wn[q.nk],f=[];q.n=ks.length;q.mi=Object.values(q.isos).reduce((a,v)=>a+v,0);q.sm=q.sp=q.nc=q.ncp=q.jp=q.vt=q.rj=q.jt=q.js=0;
   ks.forEach(k=>{const m=MD&&MD[k];if(m&&m.e!=='Montado')q.sm++;const s=SD&&SD[k];if(s)q.sp+=s.por;
    S.cambios.de(k).forEach(x=>{if(x.m.includes('pruebas')){q.nc++;if(q.ph&&x.e&&x.e>q.ph)q.ncp++}});
-   if(!w&&WD&&WD[k]){q.jp+=WD[k].tot-WD[k].sold;q.vt+=WD[k].sv;q.rj+=WD[k].rej}});
-  if(w){q.jp=w.n-w.sold;q.vt=w.sv;q.rj=w.rej}
+   if(!w&&WD&&WD[k]){q.jt+=WD[k].tot;q.js+=WD[k].sold;q.jp+=WD[k].tot-WD[k].sold;q.vt+=WD[k].sv;q.rj+=WD[k].rej}});
+  /* Soldadura del paquete: si el FR trae Package Number se usa directo; si no, se suma por isométrico */
+  if(w){q.jt=w.n;q.js=w.sold;q.jp=w.n-w.sold;q.vt=w.sv;q.rj=w.rej}
   if(q.sm)f.push(q.sm+' isos sin montar');if(q.sp)f.push(q.sp+' soportes');if(q.jp)f.push(q.jp+' juntas por soldar');if(q.vt)f.push(q.vt+' sin VT');if(q.rj)f.push(q.rj+' con rechazo');
   q.has={m:!!MD,s:!!SD,w:!!(WD||w)};q.f=f;q.cat=(q.sm?1:0)+(q.sp?1:0)+(q.jp?1:0)+(q.vt||q.rj?1:0);q.dat=!!(MD||SD||WD||w);
   q.e=q.prob?'Probado':!q.n?'Sin isométricos':q.hx&&q.hx.en?'Entregado, sin probar':!q.dat?'Sin datos de avance':!q.cat?'Listo para entregar':q.cat===1?'Casi lista':'En proceso'});
@@ -55,7 +56,7 @@ P.res=()=>{const L=Object.values(P.R),pe=L.filter(q=>!q.prob),pr=L.filter(q=>q.p
 P.opo=()=>{const L=Object.values(P.R).filter(q=>!q.prob),ss=[...new Set(L.map(q=>q.sis||'—'))].sort(),t=P.q.trim().toUpperCase(),
  O=L.filter(q=>(!P.es||q.e===P.es)&&(!P.sis||(q.sis||'—')===P.sis)&&(!t||q.id.toUpperCase().includes(t))).sort((a,b)=>ORD.indexOf(a.e)-ORD.indexOf(b.e)||a.f.length-b.f.length||ml(b)-ml(a));
  return'<div class="c"><div class="fl"><label class="mu">Buscar paquete<br><input data-c="q" value="'+esc(P.q)+'" placeholder="Ej. AAM-0"></label><label class="mu">Estado<br><select data-c="es"><option value="">Todos</option>'+ORD.map(o=>'<option'+(o===P.es?' selected':'')+'>'+o+'</option>').join('')+'</select></label><label class="mu">Sistema<br><select data-c="sis"><option value="">Todos</option>'+ss.map(s=>'<option'+(P.sis&&s===P.sis?' selected':'')+'>'+esc(s)+'</option>').join('')+'</select></label></div><div class="mu" style="margin-top:8px">'+P.src()+'</div><div class="mu" style="margin-top:6px">Requisitos: '+LEG+'</div></div>'+
- tb('Paquetes pendientes · '+O.length+(O.length>400?' (mostrando 400, afina el filtro)':''),['Paquete','Sistema','Tipo','#ML','#Isos','Requisitos','Estado','Qué falta','#NCD pruebas',''],O.slice(0,400).map(q=>'<tr>'+td(q.id)+td(q.sis)+td(q.tipo||'—')+tn(r1(ml(q)))+tn(q.n)+'<td style="white-space:nowrap">'+pips(q)+'</td><td>'+bd(q.e)+'</td><td style="white-space:normal;min-width:200px">'+(q.f.map(x=>'<span class="ch">'+esc(x)+'</span>').join('')||'<span class="mu">—</span>')+'</td>'+tn(q.nc?q.nc+(q.ncp?' ⚠':''):'—')+'<td>'+btn('ver','Ver','data-k="'+q.nk+'"')+'</td></tr>'))};
+ tb('Paquetes pendientes · '+O.length+(O.length>400?' (mostrando 400, afina el filtro)':''),['Paquete','Sistema','Tipo','#ML','#Isos','Soldadura','Requisitos','Estado','Qué falta','#NCD pruebas',''],O.slice(0,400).map(q=>'<tr>'+td(q.id)+td(q.sis)+td(q.tipo||'—')+tn(r1(ml(q)))+tn(q.n)+'<td style="white-space:nowrap">'+(q.jt?S.mb(Math.round(100*q.js/q.jt),'var(--ok)').h+' <span class="mu">'+q.js+'/'+q.jt+'</span>':'<span class="mu">—</span>')+'</td><td style="white-space:nowrap">'+pips(q)+'</td><td>'+bd(q.e)+'</td><td style="white-space:normal;min-width:200px">'+(q.f.map(x=>'<span class="ch">'+esc(x)+'</span>').join('')||'<span class="mu">—</span>')+'</td>'+tn(q.nc?q.nc+(q.ncp?' ⚠':''):'—')+'<td>'+btn('ver','Ver','data-k="'+q.nk+'"')+'</td></tr>'))};
 P.det=()=>{const q=P.R[P.sel];if(!q)return'<div class="c mu">Elige un paquete con “Ver” en Oportunidades.</div>';
  const MD=S.montaje&&S.montaje.d||{},SD=S.soportes&&S.soportes.d||{},WD=S.soldadura&&S.soldadura.d||{},h=q.hx||{},ms=[['Entrega a PH',h.en,q.ent],['Prueba (PH)',h.ph,q.ph],['Lavado',h.lv,q.lav],['Soplado',h.sp,q.sop],['Probado',q.prob,'']],
  cc=(t,ok)=>'<td><span style="color:'+(ok===null?'var(--mu)':ok?'var(--ok)':'var(--er)')+'">'+esc(t)+'</span></td>';
